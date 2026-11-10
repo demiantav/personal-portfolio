@@ -8,7 +8,7 @@ gsap.registerPlugin(ScrollTrigger);
 const REDUCE = '(prefers-reduced-motion: reduce)';
 const COMPACT = 970;
 const STATIC_HEIGHT = 700;
-const PIN_VH = 0.74;
+const PIN_VH = 1.55;
 
 // Humo de frente: el negro del intro retrocede en bloque con el título y sólo
 // la franja de disolución tiene humo. La masa es un campo de densidad 2D en tres
@@ -115,19 +115,27 @@ void main() {
   vec2 p = vec2(vp.x / h, yn);
 
   // --- Frente de revelado --------------------------------------------------
-  // El negro del intro acompaña al título (que sale hacia la izquierda). La
-  // franja de humo vive sólo en ese borde; detrás queda negro sólido y delante,
-  // sala limpia. El frente arranca fuera de pantalla y acelera al final para
-  // dejar la sala completamente descubierta.
-  float front = 1.24 - 1.34 * s - 0.48 * smoothstep(0.72, 0.99, s);
+  // El intro queda centrado y se desvanece; la sala se revela detrás. El frente
+  // arranca fuera de pantalla y acelera al final para dejar la sala limpia.
+  float front = 1.42 - 1.52 * s - 0.52 * smoothstep(0.70, 0.99, s);
   float wob = fbmRough(vec2(yn * 2.35 + seed * 0.11, t * 0.06 + 2.3)) - 0.5;
   float wob2 = fbmRough(vec2(yn * 7.2 - seed * 0.07, t * 0.09 + 7.1)) - 0.5;
+  float wob3 = fbmRough(vec2(yn * 1.35 + seed * 0.03, t * 0.022 + 5.7)) - 0.5;
   float wobT = 1.0 - smoothstep(0.82, 0.96, s);
-  float frontShape = front + (wob * 0.10 + wob2 * 0.032) * wobT;
+  float frontShape = front + (wob * 0.085 + wob2 * 0.028 + wob3 * 0.045) * wobT;
 
-  // Advección + vórtices: circulación lenta que enrosca la franja, sin
-  // trasladarla en bloque.
-  vec2 flow = vec2(p.x - t * 0.045, yn - t * 0.014);
+  // Grosor variable: algunas zonas acumulan más masa detrás del filo y otras
+  // quedan más finas. Es lo que da profundidad de tamaño a las formas.
+  float depthMass = smoothstep(0.24, 0.78,
+    fbmRough(vec2(yn * 1.55 + seed * 0.05, t * 0.03 + 2.6)));
+  float bandW = 0.24 + 0.14 * depthMass;
+
+  // Advección + vórtices: deriva lenta con una oscilación suave, sin traslado
+  // en bloque.
+  vec2 flow = vec2(
+    p.x - t * 0.040 + 0.016 * sin(t * 0.55 + yn * 2.0 + seed),
+    yn - t * 0.012 + 0.013 * sin(t * 0.42 + p.x * 1.7 + seed * 0.6)
+  );
   vec2 pointerP = vec2(u_pointer.x / h, u_pointer.y / h);
   flow = vortexWarp(flow, t, seed, pointerP, u_pointerActive, ax);
 
@@ -147,9 +155,12 @@ void main() {
   // Tres escalas: masa, crestas ridged y hebras finas. Al cruzar el umbral, las
   // crestas y hebras son las que convierten el borde en humo y no en un filo.
   float base = fbmRough(r * vec2(1.85, 2.80) + vec2(seed + 3.4, t * 0.04 + 1.1));
+  float billow = fbmRough(flow * vec2(0.52, 0.82) + vec2(seed + 9.0, t * 0.028 + 5.4));
   float ridgeN = 1.0 - abs(2.0 * fbmRough(r * vec2(5.60, 9.20) + vec2(seed + 7.1, t * 0.09 + 4.6)) - 1.0);
   ridgeN *= ridgeN;
-  float threadN = 1.0 - abs(2.0 * fbmRough(r * vec2(15.0, 31.0) + vec2(seed + 2.0 - t * 0.16, 5.6 - t * 0.25)) - 1.0);
+  // Las hebras finas se desplazan un poco más que la masa: parallax sutil.
+  vec2 rFine = r + vec2(t * 0.012, -t * 0.009);
+  float threadN = 1.0 - abs(2.0 * fbmRough(rFine * vec2(15.0, 31.0) + vec2(seed + 2.0 - t * 0.16, 5.6 - t * 0.25)) - 1.0);
   float thread = threadN * threadN;
   float grit = noise(r * vec2(13.0, 27.0) + vec2(seed + 3.0, -t * 0.30));
 
@@ -161,7 +172,7 @@ void main() {
   // En vez de un umbral global, barre sólo una franja alrededor del frente: a la
   // izquierda el umbral es tan bajo que todo es negro; a la derecha, tan alto
   // que todo es sala. El cruce lo decide el campo fractal.
-  float xf = (xnorm - frontShape) / 0.22;
+  float xf = (xnorm - frontShape) / bandW;
   float k = smoothstep(-1.15, 1.15, xf);
   float lag = fbm3(p * vec2(1.90, 2.30) + vec2(seed + 2.7, t * 0.05 + 4.3)) - 0.44;
   float th = mix(-0.24, 1.16, k);
@@ -174,18 +185,20 @@ void main() {
   float presence = smoothstep(th - soft, th + soft, F);
 
   // Cuánto adentro de la masa está este píxel: gobierna opacidad y color.
-  float core = smoothstep(th + soft, th + 0.20, F);
+  float core = smoothstep(th + soft, th + 0.30, F);
 
-  // Densidad: el núcleo es opaco y la translucidez vive sólo en la franja.
-  float body = 0.20 + 1.30 * core;
+  // Densidad: el núcleo es opaco y la translucidez vive en la franja. El billow
+  // grande hace que unas zonas tengan más cuerpo que otras.
+  float body = 0.17 + 1.10 * core;
+  body *= 0.74 + 0.56 * billow;
   body *= 0.90 + 0.20 * ridgeN;
-  body += 0.38 * thread * core;
+  body += 0.34 * thread * core;
   float dens = presence * body;
   dens *= 1.0 - smoothstep(0.95, 1.0, s);
   float alpha = 1.0 - exp(-max(dens, 0.0) * 1.05);
 
   // El interior lejos del frente es negro plano, opaco. Nada de humo ahí.
-  float deep = smoothstep(0.60, 0.94, core);
+  float deep = smoothstep(0.64, 0.97, core);
   alpha = mix(alpha, 1.0, deep);
 
   // Color: cuerpo casi negro; el ámbar entra sólo por el borde y las hebras.
@@ -454,7 +467,7 @@ export const skillsSmokeReveal = () => {
     if (!document.hidden) smoke.startLoop();
   });
 
-  const pinned = !compact;
+  const pinned = true;
   const syncRoomInert = () => {
     room.inert = skills.classList.contains('skills-scroll-ready') && smoke.reveal < 0.94;
   };
@@ -470,7 +483,8 @@ export const skillsSmokeReveal = () => {
       pin: pinned ? skills : false,
       pinSpacing: true,
       anticipatePin: 1,
-      scrub: 0.22,
+      ignoreMobileResize: true,
+      scrub: 0.65,
       invalidateOnRefresh: true,
       onToggle: (self) => {
         if (smoke.lost) {
@@ -509,11 +523,12 @@ export const skillsSmokeReveal = () => {
 
   timeline
     .to(smoke, { reveal: 1, duration: 1 }, 0)
-    .fromTo(intro, { xPercent: 0 }, {
-      xPercent: -100,
-      duration: 1,
-      ease: 'none',
-    }, 0);
+    .fromTo(intro, { opacity: 1, scale: 1 }, {
+      opacity: 0,
+      scale: 1.035,
+      duration: 0.14,
+      ease: 'power2.inOut',
+    }, 0.28);
 
   ScrollTrigger.create({
     trigger: skills,

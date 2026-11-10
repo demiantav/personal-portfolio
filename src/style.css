@@ -1266,10 +1266,11 @@ canvas {
 }
 
 .skills-intro__title {
-  font-family: 'Amaranth', system-ui;
+  font-family: 'Baumans', system-ui;
+  font-weight: 400;
   font-size: clamp(5rem, 20.6vw, 12.5rem);
   line-height: 0.9;
-  letter-spacing: -0.08em;
+  letter-spacing: -0.09em;
 }
 
 .skills-intro__hint {
