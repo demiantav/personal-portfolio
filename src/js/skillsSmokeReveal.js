@@ -1,9 +1,10 @@
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
+import SplitText from 'gsap/SplitText';
 import { NOISE, buildProgram, webglContext } from './gl.js';
 import { heroFx } from './textAnimate.js';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const REDUCE = '(prefers-reduced-motion: reduce)';
 const COMPACT = 970;
@@ -436,6 +437,8 @@ export const skillsSmokeReveal = () => {
   const canvas = skills?.querySelector(':scope > .skills-smoke');
   const intro = skills?.querySelector(':scope > .skills-intro');
   if (!skills || !room || !canvas || !intro) return null;
+  const title = intro.querySelector('.skills-intro__title');
+  const hint = intro.querySelector('.skills-intro__hint');
 
   const reduceMotion = window.matchMedia(REDUCE).matches;
   const compact = window.innerWidth < COMPACT || window.innerHeight < STATIC_HEIGHT;
@@ -447,6 +450,9 @@ export const skillsSmokeReveal = () => {
   const smoke = new SkillsSmoke(canvas);
   if (!smoke.ready) return null;
   skills.classList.add('skills-scroll-ready');
+  // El título se va letra a letra cuando el humo está por llegar. El intro ya es
+  // aria-hidden, así que el split no cambia la lectura accesible.
+  const titleChars = title ? SplitText.create(title, { type: 'chars' }).chars : [];
   room.inert = true;
   smoke.render();
   canvas.addEventListener('webglcontextlost', () => {
@@ -521,14 +527,30 @@ export const skillsSmokeReveal = () => {
     },
   });
 
-  timeline
-    .to(smoke, { reveal: 1, duration: 1 }, 0)
-    .fromTo(intro, { opacity: 1, scale: 1 }, {
-      opacity: 0,
-      scale: 1.035,
-      duration: 0.14,
-      ease: 'power2.inOut',
-    }, 0.28);
+  timeline.to(smoke, { reveal: 1, duration: 1 }, 0);
+
+  if (hint) {
+    timeline.to(hint, {
+      autoAlpha: 0,
+      duration: 0.1,
+      ease: 'power1.out',
+    }, 0.23);
+  }
+
+  if (titleChars.length) {
+    // El humo entra desde la derecha: la última "s" sale primero y las demás la
+    // siguen en cascada. power3.in + autoAlpha las disuelve contra la franja.
+    timeline.to(titleChars, {
+      xPercent: 'random(80, 180)',
+      yPercent: 'random(-60, 60)',
+      rotation: 'random(-30, 30)',
+      autoAlpha: 0,
+      force3D: true,
+      stagger: { each: 0.006, from: 'end' },
+      duration: 0.18,
+      ease: 'power3.in',
+    }, 0.36);
+  }
 
   ScrollTrigger.create({
     trigger: skills,
