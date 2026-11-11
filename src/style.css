@@ -1625,15 +1625,18 @@ body.skills-intro-active header {
   }
 }
 
-.skills-chamber__closing-rule {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
+/* La línea de cierre pertenece al último acordeón, no al borde del chamber:
+   el `::after` de un <details> se renderiza fuera de `::details-content`, así
+   que sigue visible con el acordeón cerrado y se desplaza con el contenido
+   cuando el panel se abre. La escala la maneja el reveal del humo. */
+.skills-category--other::after {
+  content: '';
   display: block;
-  width: 100%;
   height: 1px;
+  margin-top: 5cqh;
   background: rgba(14, 13, 13, 0.33);
+  transform-origin: left center;
+  transform: scaleX(var(--closing-rule-scale, 1));
   backface-visibility: hidden;
 }
 
@@ -1751,18 +1754,8 @@ body.skills-intro-active header {
     font-size: clamp(1rem, 2.2vw, 1.35rem);
   }
 
-  .skills-category::details-content {
-    block-size: auto;
-  }
-
-  .skills-category:not([open])::details-content {
-    display: none;
-  }
-
-  .skills-chamber__closing-rule {
-    position: relative;
-    inset: auto;
-    margin-top: 0;
+  .skills-category--other::after {
+    margin-top: 1.25rem;
   }
 }
 

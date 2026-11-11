@@ -396,7 +396,12 @@ const initAccordion = (room, reduceMotion) => {
     });
   }
 
-  let refreshFrame = 0;
+  // Refrescar ScrollTrigger re-renderiza `::details-content` y cancela su
+  // transición. En desktop el layout no cambia al abrir/cerrar, así que no
+  // hace falta; en el stack (<970px) sí cambia el alto, pero el refresh se
+  // difiere hasta que el acordeón ya terminó de moverse.
+  const stacked = window.matchMedia(`(width < ${COMPACT}px)`);
+  let refreshTimer = 0;
   categories.forEach((category) => {
     category.addEventListener('toggle', () => {
       if (category.open) {
@@ -433,10 +438,12 @@ const initAccordion = (room, reduceMotion) => {
           overwrite: true,
         });
       }
-      cancelAnimationFrame(refreshFrame);
-      refreshFrame = requestAnimationFrame(() => {
-        ScrollTrigger.getAll().forEach((trigger) => trigger.refresh());
-      });
+      clearTimeout(refreshTimer);
+      if (stacked.matches) {
+        refreshTimer = window.setTimeout(() => {
+          ScrollTrigger.getAll().forEach((trigger) => trigger.refresh());
+        }, 480);
+      }
     });
   });
 };
@@ -456,7 +463,6 @@ export const skillsSmokeReveal = () => {
   const register = room.querySelector('.skills-register');
   const registerRule = room.querySelector('.skills-register__rule');
   const spine = room.querySelector('.skills-room__programme-spine');
-  const closingRule = room.querySelector('.skills-chamber__closing-rule');
   const categoryRules = categories
     .map((category) => category.querySelector('.skills-category__rule'))
     .filter(Boolean);
@@ -589,7 +595,7 @@ export const skillsSmokeReveal = () => {
   gsap.set(categoryRules, { scaleX: 0 });
   gsap.set(categoryNames, { yPercent: 40, autoAlpha: 0 });
   gsap.set(spine, { scaleY: 0 });
-  gsap.set(closingRule, { scaleX: 0 });
+  gsap.set(chamber, { '--closing-rule-scale': 0 });
   gsap.set(editorial, { autoAlpha: 0, xPercent: -3 });
   gsap.set(register, { autoAlpha: 0 });
   gsap.set(registerRule, { scaleX: 0 });
@@ -638,8 +644,8 @@ export const skillsSmokeReveal = () => {
     ease: 'power2.inOut',
   }, 0.44);
 
-  timeline.to(closingRule, {
-    scaleX: 1,
+  timeline.to(chamber, {
+    '--closing-rule-scale': 1,
     duration: 0.3,
     ease: 'power2.out',
   }, 0.5);
