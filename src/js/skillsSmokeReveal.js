@@ -385,6 +385,17 @@ const initAccordion = (room, reduceMotion) => {
   if (frontend) frontend.open = true;
   room.dataset.active = 'frontend';
 
+  if (!reduceMotion) {
+    // Las placas ya nacen con su jerarquía: la abierta adelante y las cerradas
+    // un poco atrás. Así el reveal no arranca desde una retícula plana.
+    gsap.set(categories, {
+      scale: (_index, item) => (item.open ? 1 : 0.99),
+      rotationY: (_index, item) => (item.open ? 0 : 0.4),
+      autoAlpha: (_index, item) => (item.open ? 1 : 0.93),
+      filter: (_index, item) => (item.open ? 'blur(0px)' : 'blur(0.3px)'),
+    });
+  }
+
   let refreshFrame = 0;
   categories.forEach((category) => {
     category.addEventListener('toggle', () => {
@@ -413,11 +424,10 @@ const initAccordion = (room, reduceMotion) => {
         ?.textContent.trim().toLowerCase() ?? '';
       if (!reduceMotion) {
         gsap.to(categories, {
-          z: (_index, item) => (active ? (item === active ? 24 : -80) : 0),
-          scale: (_index, item) => (active && item !== active ? 0.97 : 1),
-          rotationY: (_index, item) => (active && item !== active ? 1 : 0),
-          autoAlpha: (_index, item) => (active && item !== active ? 0.86 : 1),
-          filter: (_index, item) => (active && item !== active ? 'blur(0.5px)' : 'blur(0px)'),
+          scale: (_index, item) => (active && item !== active ? 0.99 : 1),
+          rotationY: (_index, item) => (active && item !== active ? 0.4 : 0),
+          autoAlpha: (_index, item) => (active && item !== active ? 0.93 : 1),
+          filter: (_index, item) => (active && item !== active ? 'blur(0.3px)' : 'blur(0px)'),
           duration: 0.38,
           ease: 'power3.out',
           overwrite: true,
@@ -439,10 +449,24 @@ export const skillsSmokeReveal = () => {
   if (!skills || !room || !canvas || !intro) return null;
   const title = intro.querySelector('.skills-intro__title');
   const hint = intro.querySelector('.skills-intro__hint');
+  const categories = [...room.querySelectorAll('.skills-category')];
+  const roomTitle = room.querySelector('.skills-title');
+  const chamber = room.querySelector('.skills-chamber');
+  const editorial = room.querySelector('.skills-editorial');
+  const register = room.querySelector('.skills-register');
+  const registerRule = room.querySelector('.skills-register__rule');
+  const registration = room.querySelector('.skills-registration');
+  const spine = room.querySelector('.skills-room__programme-spine');
+  const closingRule = room.querySelector('.skills-chamber__closing-rule');
+  const categoryRules = categories
+    .map((category) => category.querySelector('.skills-category__rule'))
+    .filter(Boolean);
+  const categoryNames = categories
+    .map((category) => category.querySelector('.skill-category__name'))
+    .filter(Boolean);
 
   const reduceMotion = window.matchMedia(REDUCE).matches;
   const compact = window.innerWidth < COMPACT || window.innerHeight < STATIC_HEIGHT;
-  const categories = [...room.querySelectorAll('.skills-category')];
 
   initAccordion(room, reduceMotion);
   if (reduceMotion) return null;
@@ -453,6 +477,11 @@ export const skillsSmokeReveal = () => {
   // El título se va letra a letra cuando el humo está por llegar. El intro ya es
   // aria-hidden, así que el split no cambia la lectura accesible.
   const titleChars = title ? SplitText.create(title, { type: 'chars' }).chars : [];
+  // El título de la sala sube con máscara, como los headers del portfolio pero
+  // sin la ráfaga caótica: acá el gesto es silencioso y llega último.
+  const roomTitleChars = roomTitle
+    ? SplitText.create(roomTitle, { type: 'chars', mask: 'chars' }).chars
+    : [];
   room.inert = true;
   smoke.render();
   canvas.addEventListener('webglcontextlost', () => {
@@ -475,7 +504,7 @@ export const skillsSmokeReveal = () => {
 
   const pinned = true;
   const syncRoomInert = () => {
-    room.inert = skills.classList.contains('skills-scroll-ready') && smoke.reveal < 0.94;
+    room.inert = skills.classList.contains('skills-scroll-ready') && smoke.reveal < 0.84;
   };
   const timeline = gsap.timeline({
     defaults: { ease: 'none' },
@@ -551,6 +580,105 @@ export const skillsSmokeReveal = () => {
       ease: 'power3.in',
     }, 0.36);
   }
+
+  // La sala se arma detrás del humo, en el mismo orden en que el frente la
+  // descubre: primero el chamber (derecha), después la espina y el bloque
+  // editorial, y al final el título y el registro (izquierda).
+  gsap.set(chamber, { autoAlpha: 0, z: -120, rotationY: -3 });
+  gsap.set(categories, {
+    y: 22,
+    rotationX: -9,
+    autoAlpha: 0,
+  });
+  gsap.set(categoryRules, { scaleX: 0 });
+  gsap.set(categoryNames, { yPercent: 40, autoAlpha: 0 });
+  gsap.set(spine, { scaleY: 0 });
+  gsap.set(closingRule, { scaleX: 0 });
+  gsap.set(editorial, { autoAlpha: 0, xPercent: -3 });
+  gsap.set(register, { autoAlpha: 0 });
+  gsap.set(registerRule, { scaleX: 0 });
+  gsap.set(registration, { autoAlpha: 0 });
+  if (roomTitleChars.length) gsap.set(roomTitleChars, { yPercent: 110 });
+
+  if (chamber) {
+    timeline.to(chamber, {
+      autoAlpha: 1,
+      z: 0,
+      rotationY: 0,
+      duration: 0.3,
+      ease: 'power2.out',
+    }, 0.4);
+  }
+
+  timeline.to(categories, {
+    y: 0,
+    rotationX: 0,
+    autoAlpha: (_index, item) => (item.open ? 1 : 0.93),
+    duration: 0.26,
+    stagger: 0.035,
+    ease: 'power2.out',
+  }, 0.44);
+
+  timeline.to(categoryRules, {
+    scaleX: 1,
+    duration: 0.28,
+    stagger: 0.035,
+    ease: 'power2.out',
+  }, 0.46);
+
+  timeline.to(categoryNames, {
+    yPercent: 0,
+    autoAlpha: 1,
+    duration: 0.22,
+    stagger: 0.04,
+    ease: 'power2.out',
+  }, 0.48);
+
+  timeline.to(spine, {
+    scaleY: 1,
+    duration: 0.34,
+    ease: 'power2.inOut',
+  }, 0.44);
+
+  timeline.to(closingRule, {
+    scaleX: 1,
+    duration: 0.3,
+    ease: 'power2.out',
+  }, 0.5);
+
+  timeline.to(editorial, {
+    autoAlpha: 1,
+    xPercent: 0,
+    duration: 0.24,
+    ease: 'power2.out',
+  }, 0.6);
+
+  timeline.to(registration, {
+    autoAlpha: 1,
+    duration: 0.3,
+    ease: 'power1.out',
+  }, 0.62);
+
+  if (roomTitleChars.length) {
+    timeline.to(roomTitleChars, {
+      yPercent: 0,
+      duration: 0.2,
+      stagger: { each: 0.008, from: 'start' },
+      ease: 'power3.out',
+    }, 0.68);
+  }
+
+  timeline.to(register, {
+    autoAlpha: 1,
+    duration: 0.2,
+    ease: 'power1.out',
+  }, 0.74);
+
+  timeline.to(registerRule, {
+    scaleX: 1,
+    duration: 0.24,
+    ease: 'power2.out',
+  }, 0.74);
 
   ScrollTrigger.create({
     trigger: skills,
