@@ -455,7 +455,6 @@ export const skillsSmokeReveal = () => {
   const editorial = room.querySelector('.skills-editorial');
   const register = room.querySelector('.skills-register');
   const registerRule = room.querySelector('.skills-register__rule');
-  const registration = room.querySelector('.skills-registration');
   const spine = room.querySelector('.skills-room__programme-spine');
   const closingRule = room.querySelector('.skills-chamber__closing-rule');
   const categoryRules = categories
@@ -478,17 +477,22 @@ export const skillsSmokeReveal = () => {
   // aria-hidden, así que el split no cambia la lectura accesible.
   const titleChars = title ? SplitText.create(title, { type: 'chars' }).chars : [];
   // El título de la sala sube con máscara, como los headers del portfolio pero
-  // sin la ráfaga caótica: acá el gesto es silencioso y llega último.
-  const roomTitleChars = roomTitle
-    ? SplitText.create(roomTitle, { type: 'chars', mask: 'chars' }).chars
-    : [];
-  room.inert = true;
+  // sin la ráfaga caótica: acá el gesto es silencioso y llega último. La máscara
+  // va por línea y no por carácter: con letter-spacing negativo cada glifo es más
+  // ancho que su caja de avance y una máscara por carácter lo recortaría.
+  const roomTitleChars = [];
+  if (roomTitle) {
+    roomTitle.querySelectorAll('.skills-title__line').forEach((line) => {
+      roomTitleChars.push(
+        ...SplitText.create(line, { type: 'lines,chars', mask: 'lines' }).chars,
+      );
+    });
+  }
   smoke.render();
   canvas.addEventListener('webglcontextlost', () => {
     intro.classList.remove('is-active');
     skills.classList.remove('skills-scroll-ready');
     skills.classList.remove('skills-smoke-active');
-    room.inert = false;
   }, { once: true });
   smoke.start();
 
@@ -503,12 +507,8 @@ export const skillsSmokeReveal = () => {
   });
 
   const pinned = true;
-  const syncRoomInert = () => {
-    room.inert = skills.classList.contains('skills-scroll-ready') && smoke.reveal < 0.84;
-  };
   const timeline = gsap.timeline({
     defaults: { ease: 'none' },
-    onUpdate: syncRoomInert,
     scrollTrigger: {
       trigger: skills,
       start: pinned ? 'top top' : 'top 88%',
@@ -527,13 +527,11 @@ export const skillsSmokeReveal = () => {
           intro.classList.remove('is-active');
           skills.classList.remove('skills-scroll-ready');
           skills.classList.remove('skills-smoke-active');
-          room.inert = false;
           return;
         }
         canvas.classList.toggle('is-active', self.isActive);
         intro.classList.toggle('is-active', self.isActive);
         skills.classList.toggle('skills-smoke-active', self.isActive);
-        syncRoomInert();
         if (self.isActive) smoke.startLoop();
       },
       onRefresh: () => smoke.resize(),
@@ -542,7 +540,6 @@ export const skillsSmokeReveal = () => {
         canvas.classList.remove('is-active');
         intro.classList.remove('is-active');
         skills.classList.remove('skills-smoke-active');
-        syncRoomInert();
         smoke.render();
       },
       onLeaveBack: () => {
@@ -550,7 +547,6 @@ export const skillsSmokeReveal = () => {
         canvas.classList.remove('is-active');
         intro.classList.remove('is-active');
         skills.classList.remove('skills-smoke-active');
-        syncRoomInert();
         smoke.render();
       },
     },
@@ -597,15 +593,17 @@ export const skillsSmokeReveal = () => {
   gsap.set(editorial, { autoAlpha: 0, xPercent: -3 });
   gsap.set(register, { autoAlpha: 0 });
   gsap.set(registerRule, { scaleX: 0 });
-  gsap.set(registration, { autoAlpha: 0 });
   if (roomTitleChars.length) gsap.set(roomTitleChars, { yPercent: 110 });
 
   if (chamber) {
+    // El chamber termina su descenso en 3D antes que las placas: mientras tenga
+    // z negativo, el navegador resuelve el hit-test sobre el plano del camera
+    // content y el acordeón no recibe clicks aunque ya se vea.
     timeline.to(chamber, {
       autoAlpha: 1,
       z: 0,
       rotationY: 0,
-      duration: 0.3,
+      duration: 0.18,
       ease: 'power2.out',
     }, 0.4);
   }
@@ -653,19 +651,13 @@ export const skillsSmokeReveal = () => {
     ease: 'power2.out',
   }, 0.6);
 
-  timeline.to(registration, {
-    autoAlpha: 1,
-    duration: 0.3,
-    ease: 'power1.out',
-  }, 0.62);
-
   if (roomTitleChars.length) {
     timeline.to(roomTitleChars, {
       yPercent: 0,
       duration: 0.2,
       stagger: { each: 0.008, from: 'start' },
       ease: 'power3.out',
-    }, 0.68);
+    }, 0.62);
   }
 
   timeline.to(register, {

@@ -1339,85 +1339,6 @@ body.skills-intro-active header {
   transform-origin: 50% 0%;
 }
 
-/* Registro de imprenta: cuatro marcas de recorte y un retículo tenue detrás
-   del chamber. Es estructura, no adorno: una sola capa, al 9% de tinta. */
-.skills-registration {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.09;
-  color: var(--skills-ink);
-  pointer-events: none;
-  transform-style: preserve-3d;
-}
-
-.skills-registration__corner {
-  position: absolute;
-  width: min(3.3333cqw, 3.5556cqh);
-  height: min(3.3333cqw, 3.5556cqh);
-  border: 0 solid currentColor;
-}
-
-.skills-registration__corner--tl {
-  top: 4.1443%;
-  left: 2.8472%;
-  border-top-width: 1px;
-  border-left-width: 1px;
-}
-
-.skills-registration__corner--tr {
-  top: 4.1443%;
-  right: 2.8472%;
-  border-top-width: 1px;
-  border-right-width: 1px;
-}
-
-.skills-registration__corner--bl {
-  bottom: 12.954%;
-  left: 2.8472%;
-  border-bottom-width: 1px;
-  border-left-width: 1px;
-}
-
-.skills-registration__corner--br {
-  right: 2.8472%;
-  bottom: 12.954%;
-  border-right-width: 1px;
-  border-bottom-width: 1px;
-}
-
-.skills-registration__circle {
-  position: absolute;
-  top: 51.444%;
-  left: 71.528%;
-  width: min(46cqw, 60cqh);
-  aspect-ratio: 1;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  translate: -50% -50%;
-}
-
-.skills-registration__circle::before,
-.skills-registration__circle::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: block;
-  background: currentColor;
-  translate: -50% -50%;
-}
-
-.skills-registration__circle::before {
-  width: 100%;
-  height: 1px;
-}
-
-.skills-registration__circle::after {
-  width: 1px;
-  height: 100%;
-}
-
 .skills-editorial {
   position: absolute;
   top: 0;
@@ -1741,10 +1662,6 @@ body.skills-intro-active header {
   }
 
   .skills-room__programme-spine {
-    display: none;
-  }
-
-  .skills-registration {
     display: none;
   }
 
