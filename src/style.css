@@ -1004,226 +1004,6 @@ canvas {
   }
 }
 
-.main__skills-container {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-self: center;
-  min-width: 0;
-  margin: 0;
-  padding-inline-start: clamp(2rem, 4vw, 4rem);
-  border-inline-start: 1px solid color-mix(in srgb, var(--bg-color) 24%, transparent);
-}
-
-/* Nodos del rail: cierran la línea vertical en sus dos extremos. */
-.main__skills-container::before,
-.main__skills-container::after {
-  content: '';
-  position: absolute;
-  left: -3px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background-color: var(--bg-color);
-}
-
-.main__skills-container::before {
-  top: 0;
-}
-
-.main__skills-container::after {
-  bottom: 0;
-}
-
-.main__skills-container details {
-  position: relative;
-  width: 100%;
-  border: 0;
-  border-top: 1px solid color-mix(in srgb, var(--bg-color) 32%, transparent);
-}
-
-.main__skills-container details:last-of-type {
-  border-bottom: 1px solid color-mix(in srgb, var(--bg-color) 32%, transparent);
-}
-
-.main__skills-container summary {
-  display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) 2.25rem;
-  align-items: center;
-  gap: 1.25rem;
-  max-width: none;
-  padding: 0.95rem 0;
-  font-size: clamp(2rem, 3.1vw, 3.3rem);
-  line-height: 0.9;
-  letter-spacing: -0.045em;
-  list-style: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.main__skills-container summary::-webkit-details-marker {
-  display: none;
-}
-
-.main__skills-container summary::marker {
-  content: '';
-}
-
-.main__skills-container summary:focus-visible {
-  outline: 1px solid var(--bg-color);
-  outline-offset: 4px;
-}
-
-.skill-category__number {
-  align-self: center;
-  font-size: var(--step--2);
-  letter-spacing: 0.12em;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.55;
-}
-
-.skill-category__name {
-  min-width: 0;
-  transition: translate 0.35s var(--bounce);
-}
-
-.main__skills-container summary:hover .skill-category__name,
-.main__skills-container summary:focus-visible .skill-category__name {
-  translate: 0.12em 0;
-}
-
-.skill-category__toggle {
-  position: relative;
-  justify-self: end;
-  width: 2.25rem;
-  aspect-ratio: 1;
-}
-
-.skill-category__toggle::before,
-.skill-category__toggle::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0.9rem;
-  height: 1px;
-  translate: -50% -50%;
-  background-color: var(--bg-color);
-  transition: transform 0.3s var(--bounce);
-}
-
-.skill-category__toggle::after {
-  width: 1px;
-  height: 0.9rem;
-}
-
-.main__skills-container details[open] .skill-category__toggle::after {
-  transform: scaleY(0);
-}
-
-/* Apertura y cierre progresivos: block-size 0 → auto se interpola gracias a
-   `interpolate-size: allow-keywords` en :root. `content-visibility` se queda
-   visible hasta que termina el cierre gracias a allow-discrete; sin esto el
-   panel desaparece de golpe al cerrar. */
-.main__skills-container details::details-content {
-  block-size: 0;
-  overflow: clip;
-  transition:
-    block-size 0.45s var(--bounce),
-    content-visibility 0.45s allow-discrete;
-}
-
-.main__skills-container details[open]::details-content {
-  block-size: auto;
-}
-
-.skill-panel {
-  padding: 0.15rem 0 1.5rem 4rem;
-}
-
-.skill-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 1.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.skill-list li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.62rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--bg-color) 16%, transparent);
-  font-size: clamp(0.8rem, 1.05vw, 1.03rem);
-  line-height: 1.25;
-}
-
-.skill-list li::before {
-  content: '✦';
-  flex: none;
-  font-size: 0.48em;
-  opacity: 0.5;
-}
-
-@media (width < 1200px) {
-  .skill-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (width < 970px) {
-  .main__skills-container {
-    align-self: stretch;
-    padding-inline-start: 0;
-    border-inline-start: 0;
-  }
-
-  .main__skills-container::before,
-  .main__skills-container::after {
-    display: none;
-  }
-
-  .main__skills-container summary {
-    grid-template-columns: 2rem minmax(0, 1fr) 2rem;
-    gap: 0.8rem;
-    padding: 0.85rem 0;
-    font-size: clamp(2rem, 8vw, 2.6rem);
-  }
-
-  .skill-category__toggle {
-    width: 2rem;
-  }
-
-  .skill-panel {
-    padding-inline-start: 0;
-    padding-block-end: 1.25rem;
-  }
-
-  .skill-list {
-    column-gap: 1rem;
-  }
-
-  .skill-list li {
-    padding-block: 0.55rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .main__skills-container details::details-content,
-  .skill-category__name,
-  .skill-category__toggle,
-  .skill-category__toggle::before,
-  .skill-category__toggle::after {
-    transition: none;
-  }
-}
-
-/* Skills end */
-
 /* Skills — Coral editorial programme (Figma 4197:261) */
 .main__skills-section {
   --skills-ink: #0e0d0d;
@@ -1331,10 +1111,15 @@ body.skills-intro-active header {
 .skills-room__programme-spine {
   position: absolute;
   z-index: 0;
-  top: 4.1443%;
-  left: 43.05556%;
+  /* De borde a borde: la línea divide la pantalla en dos columnas y el índice
+     se apoya en ella. Con `transform-origin` arriba, el reveal la dibuja desde
+     el borde superior hacia abajo, como el hilo de la pantalla de carga. */
+  top: 0;
+  /* Corre 1px por fuera del borde del bloque: si lo tocara, cada regla se
+     pintaría dos veces en la unión y aparecería un punto más oscuro. */
+  left: calc(43.05556% - 1px);
   width: 1px;
-  height: 82.9016%;
+  height: 100%;
   background: rgba(14, 13, 13, 0.33);
   transform-origin: 50% 0%;
 }
@@ -1348,6 +1133,32 @@ body.skills-intro-active header {
   min-width: 0;
   transform-style: preserve-3d;
   backface-visibility: hidden;
+}
+
+/* Inserto de espacio: pieza chica, anclada a la esquina inferior izquierda de
+   la sala y sangrando por los dos bordes. Vive fuera del bloque editorial para
+   que el reveal en 3D de la columna no la corra de la esquina. */
+.skills-photo {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  /* La foto mantiene su ratio real (920×1222) para que se vea entera. El ancho
+     se mide contra los dos ejes: en el frame de diseño llega justo al título
+     “Backend” y, en pantallas altas y angostas, el tope en `cqw` evita que
+     cruce la espina. */
+  width: min(28.5cqw, 30.5cqh);
+  height: auto;
+  aspect-ratio: 920 / 1222;
+  /* Solo la esquina interior conserva el radio grande (36 px a 1440×900);
+     arriba-izq. y abajo-der. se achican para que la silueta se pegue al bottom
+     y al left, y la inferior izquierda queda a ras de la esquina de pantalla. */
+  border-radius:
+    min(1.1111cqw, 1.7778cqh)
+    min(2.5cqw, 4cqh)
+    min(1.1111cqw, 1.7778cqh)
+    0;
+  pointer-events: none;
 }
 
 .skills-register {
@@ -1388,7 +1199,7 @@ body.skills-intro-active header {
   margin: 0;
   color: var(--skills-ink);
   font-family: 'Baumans', system-ui;
-  font-size: min(11.4257cqw, 12.1754cqh);
+  font-size: min(12.8cqw, 13.64cqh);
   font-weight: 400;
   line-height: 1.115;
   letter-spacing: -0.1em;
@@ -1402,15 +1213,20 @@ body.skills-intro-active header {
 }
 
 .skills-title__line--second {
-  margin-left: min(7.7778cqw, 8.2946cqh);
+  margin-left: min(8.7cqw, 9.26cqh);
 }
 
+/* El índice arranca en el apoyo de “Know” (38%) y crece con la categoría
+   abierta: las reglas siguientes acompañan el contenido en vez de reservar
+   filas fijas. Su borde izquierdo es la espina, que sigue de borde a borde
+   como eje de la composición. */
 .skills-chamber {
   position: absolute;
-  top: 23.3901%;
+  top: 38%;
+  left: 43.05556%;
   right: 5.55556%;
-  width: 45.83333%;
-  height: 56.1066%;
+  width: auto;
+  height: auto;
   min-width: 0;
   color: var(--skills-ink);
   transform-origin: 50% 50%;
@@ -1419,31 +1235,17 @@ body.skills-intro-active header {
 }
 
 .skills-accordion {
-  display: grid;
+  display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
   min-width: 0;
   transform-style: preserve-3d;
-  grid-template-rows: 28.8675cqh 13.6195cqh 13.6195cqh;
-  transition: grid-template-rows 420ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.skills-accordion:has(.skills-category--backend[open]) {
-  grid-template-rows: 13.6195cqh 28.8675cqh 13.6195cqh;
-}
-
-.skills-accordion:has(.skills-category--other[open]) {
-  grid-template-rows: 13.6195cqh 13.6195cqh 28.8675cqh;
-}
-
-.skills-accordion:not(:has(.skills-category[open])) {
-  grid-template-rows: 13.6195cqh 13.6195cqh 13.6195cqh;
 }
 
 .skills-category {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
   overflow: clip;
   border-top: 0;
   color: var(--skills-ink);
@@ -1460,8 +1262,11 @@ body.skills-intro-active header {
   align-items: center;
   column-gap: min(1.1111cqw, 1.1843cqh);
   width: 100%;
-  height: 8.1421cqh;
-  padding-top: 1.9245cqh;
+  height: auto;
+  min-height: 8.1421cqh;
+  /* El aire de arriba y el de abajo son el mismo: la regla que abre la
+     categoría y la que la cierra quedan a igual distancia del nombre. */
+  padding-block: 1.9245cqh;
   color: var(--skills-ink);
   font-family: 'Baumans', system-ui;
   font-size: min(5.8333cqw, 6.2176cqh);
@@ -1505,6 +1310,7 @@ body.skills-intro-active header {
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0;
+  opacity: 0.55;
 }
 
 .skill-category__name {
@@ -1551,17 +1357,36 @@ body.skills-intro-active header {
   opacity: 0;
 }
 
+/* Sin margen: `::details-content` interpola el alto del contenido y el margen
+   del panel quedaba fuera de esa medida, así que al abrir/cerrar el último
+   tramo saltaba de golpe. El aire superior va como padding para que la
+   transición lo incluya de punta a punta. */
 .skill-panel {
-  margin: 2.5167cqh 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 2.5167cqh 0 2.5cqh;
   border: 0;
+}
+
+/* El contenido se despega de la espina, pero las reglas siguen naciendo en
+   ella. La lista se alinea con el nombre de la categoría, no con el número. */
+@media (width >= 970px) {
+  .skills-category summary {
+    padding-inline-start: clamp(0.9rem, 1.4cqw, 1.25rem);
+  }
+
+  .skill-panel {
+    padding-inline-start: calc(
+      clamp(0.9rem, 1.4cqw, 1.25rem) + min(2.7778cqw, 2.9608cqh) + min(1.1111cqw, 1.1843cqh)
+    );
+  }
 }
 
 .skill-list {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0;
+  column-gap: 0.28em;
+  row-gap: 0.4em;
   max-width: 100%;
   margin: 0;
   padding: 0;
@@ -1576,7 +1401,7 @@ body.skills-intro-active header {
   color: var(--skills-ink);
   font-family: 'Baumans', system-ui;
   font-size: min(1.5278cqw, 1.6284cqh);
-  line-height: 1.25;
+  line-height: 1.1;
 }
 
 .skill-list li::before {
@@ -1584,51 +1409,34 @@ body.skills-intro-active header {
 }
 
 .skill-list li:not(:last-child)::after {
-  content: ', ';
+  /* Flex items trim a trailing space; NBSP keeps the separator legible. */
+  content: ',\00a0';
 }
 
+/* La apertura arranca decidida (el contenido aparece enseguida); el cierre usa
+   una curva simétrica para no tragarse el contenido en los primeros 60 ms y
+   dejar el resto del recorrido como una espera. */
 .skills-category::details-content {
   block-size: 0;
   overflow: clip;
   transition:
-    block-size 360ms cubic-bezier(0.16, 1, 0.3, 1),
-    content-visibility 360ms allow-discrete;
+    block-size 320ms cubic-bezier(0.65, 0, 0.35, 1),
+    content-visibility 320ms allow-discrete;
 }
 
 .skills-category[open]::details-content {
   block-size: auto;
+  transition:
+    block-size 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    content-visibility 380ms allow-discrete;
 }
 
-/* El panel no sólo se estira: entra con un desplazamiento corto para que la
-   apertura se lea como una placa que se descorre. La altura la interpola
-   `::details-content`; esto suma el gesto tipográfico. */
-@keyframes skill-panel-in {
-  from {
-    opacity: 0;
-    translate: 0 -0.45rem;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
+/* La lista la revela el clip de `::details-content` mientras la línea se
+   abre; no hace falta un fade propio que la haga flotar. */
 
-.skills-category[open] .skill-panel {
-  animation: skill-panel-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* Navegadores sin `interpolate-size`: la apertura sigue teniendo el mismo
-   gesto aunque el alto del contenedor no se interpole. */
-@supports not (interpolate-size: allow-keywords) {
-  .skills-category[open] .skill-panel {
-    animation-duration: 300ms;
-  }
-}
-
-/* La línea de cierre pertenece al último acordeón, no al borde del chamber:
-   el `::after` de un <details> se renderiza fuera de `::details-content`, así
-   que sigue visible con el acordeón cerrado y se desplaza con el contenido
-   cuando el panel se abre. La escala la maneja el reveal del humo. */
+/* La regla de cierre pertenece al último acordeón. En desktop se ancla al
+   borde inferior del contenido, así que acompaña el alto de la categoría
+   abierta. En el layout apilado vuelve al flujo, debajo de la lista. */
 .skills-category--other::after {
   content: '';
   display: block;
@@ -1638,6 +1446,20 @@ body.skills-intro-active header {
   transform-origin: left center;
   transform: scaleX(var(--closing-rule-scale, 1));
   backface-visibility: hidden;
+}
+
+@media (width >= 970px) {
+  .skills-category--other {
+    position: relative;
+  }
+
+  .skills-category--other::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin-top: 0;
+  }
 }
 
 .main__skills-section.skills-smoke-active .skills-intro {
@@ -1674,6 +1496,10 @@ body.skills-intro-active header {
     flex: 0 0 auto;
     width: 100%;
     height: auto;
+  }
+
+  .skills-photo {
+    display: none;
   }
 
   .skills-register {
@@ -1733,7 +1559,7 @@ body.skills-intro-active header {
     column-gap: 1rem;
     height: auto;
     min-height: 6.2rem;
-    padding-top: 1.35rem;
+    padding-block: 1.35rem;
     font-size: clamp(2.7rem, 7vw, 4.4rem);
   }
 
@@ -1747,7 +1573,8 @@ body.skills-intro-active header {
   }
 
   .skill-panel {
-    margin-top: 1.25rem;
+    margin-top: 0;
+    padding-block: 1.25rem 0;
   }
 
   .skill-list li {
@@ -1788,7 +1615,6 @@ body.skills-intro-active header {
 
   .skills-category,
   .skills-category::details-content,
-  .skills-category[open] .skill-panel,
   .skill-category__name,
   .skill-category__toggle::after {
     transition: none;
@@ -1805,7 +1631,7 @@ body.skills-intro-active header {
   margin: 0;
   color: var(--skills-ink);
   font-family: 'Baumans', system-ui;
-  font-size: min(11.4257cqw, 12.1754cqh);
+  font-size: min(12.8cqw, 13.64cqh);
   font-weight: 400;
   line-height: 1.115;
   letter-spacing: -0.1em;
@@ -1837,16 +1663,6 @@ body.skills-intro-active header {
 @media (width < 700px) {
   .skills-room .skills-title {
     font-size: clamp(4rem, 16vw, 6rem);
-  }
-}
-
-.skills-category--frontend .skill-list {
-  max-width: min(27.7778cqw, 29.6447cqh);
-}
-
-@media (width < 970px) {
-  .skills-category--frontend .skill-list {
-    max-width: 100%;
   }
 }
 
@@ -2935,12 +2751,4 @@ html.project-modal-open {
   .header__container-social-links img {
     filter: brightness(0);
   }
-}
-
-.skills-category--frontend .skill-list li {
-  flex: 0 0 100%;
-}
-
-.skills-category--frontend .skill-list li:not(:last-child)::after {
-  content: none;
 }

@@ -388,18 +388,20 @@ const initAccordion = (room, reduceMotion) => {
   if (!reduceMotion) {
     // Las placas ya nacen con su jerarquía: la abierta adelante y las cerradas
     // un poco atrás. Así el reveal no arranca desde una retícula plana.
+    // Sin `filter`: el blur de 0.3px no se percibe y obligaba a re-rasterizar
+    // la placa en cada frame del acordeón.
     gsap.set(categories, {
       scale: (_index, item) => (item.open ? 1 : 0.99),
       rotationY: (_index, item) => (item.open ? 0 : 0.4),
       autoAlpha: (_index, item) => (item.open ? 1 : 0.93),
-      filter: (_index, item) => (item.open ? 'blur(0px)' : 'blur(0.3px)'),
     });
   }
 
   // Refrescar ScrollTrigger re-renderiza `::details-content` y cancela su
-  // transición. En desktop el layout no cambia al abrir/cerrar, así que no
-  // hace falta; en el stack (<970px) sí cambia el alto, pero el refresh se
-  // difiere hasta que el acordeón ya terminó de moverse.
+  // transición. El chamber es absoluto: su alto cambia con el acordeón pero no
+  // altera la sección ni el pin, así que en desktop no hace falta; en el stack
+  // (<970px) sí cambia el alto del documento, y el refresh se difiere hasta
+  // que el acordeón ya terminó de moverse.
   const stacked = window.matchMedia(`(width < ${COMPACT}px)`);
   let refreshTimer = 0;
   categories.forEach((category) => {
@@ -410,18 +412,6 @@ const initAccordion = (room, reduceMotion) => {
         });
         const name = category.querySelector('.skill-category__name')?.textContent.trim().toLowerCase();
         if (name) room.dataset.active = name;
-        const lines = category.querySelectorAll('.skill-list li');
-        if (!reduceMotion && lines.length) {
-          gsap.fromTo(lines, { x: 18, autoAlpha: 0 }, {
-            x: 0,
-            autoAlpha: 1,
-            duration: 0.32,
-            stagger: 0.018,
-            ease: 'power2.out',
-            overwrite: true,
-            delay: 0.04,
-          });
-        }
       }
 
       const active = categories.find((item) => item.open);
@@ -432,7 +422,6 @@ const initAccordion = (room, reduceMotion) => {
           scale: (_index, item) => (active && item !== active ? 0.99 : 1),
           rotationY: (_index, item) => (active && item !== active ? 0.4 : 0),
           autoAlpha: (_index, item) => (active && item !== active ? 0.93 : 1),
-          filter: (_index, item) => (active && item !== active ? 'blur(0.3px)' : 'blur(0px)'),
           duration: 0.38,
           ease: 'power3.out',
           overwrite: true,
@@ -463,6 +452,7 @@ export const skillsSmokeReveal = () => {
   const register = room.querySelector('.skills-register');
   const registerRule = room.querySelector('.skills-register__rule');
   const spine = room.querySelector('.skills-room__programme-spine');
+  const photo = room.querySelector('.skills-photo');
   const categoryRules = categories
     .map((category) => category.querySelector('.skills-category__rule'))
     .filter(Boolean);
@@ -472,9 +462,12 @@ export const skillsSmokeReveal = () => {
 
   const reduceMotion = window.matchMedia(REDUCE).matches;
   const compact = window.innerWidth < COMPACT || window.innerHeight < STATIC_HEIGHT;
+  // Los viewports bajos no pueden fijar la sala: el layout apilado mide más
+  // que la pantalla y el acordeón quedaría cortado. Ahí la sección fluye.
+  const shortViewport = window.innerHeight < STATIC_HEIGHT;
 
   initAccordion(room, reduceMotion);
-  if (reduceMotion) return null;
+  if (reduceMotion || shortViewport) return null;
 
   const smoke = new SkillsSmoke(canvas);
   if (!smoke.ready) return null;
@@ -597,6 +590,9 @@ export const skillsSmokeReveal = () => {
   gsap.set(spine, { scaleY: 0 });
   gsap.set(chamber, { '--closing-rule-scale': 0 });
   gsap.set(editorial, { autoAlpha: 0, xPercent: -3 });
+  // La foto crece desde su esquina: el origen abajo-izquierda mantiene el
+  // contacto con el borde durante todo el gesto.
+  if (photo) gsap.set(photo, { autoAlpha: 0, scale: 1.06, transformOrigin: '0% 100%' });
   gsap.set(register, { autoAlpha: 0 });
   gsap.set(registerRule, { scaleX: 0 });
   if (roomTitleChars.length) gsap.set(roomTitleChars, { yPercent: 110 });
@@ -656,6 +652,15 @@ export const skillsSmokeReveal = () => {
     duration: 0.24,
     ease: 'power2.out',
   }, 0.6);
+
+  if (photo) {
+    timeline.to(photo, {
+      autoAlpha: 1,
+      scale: 1,
+      duration: 0.28,
+      ease: 'power2.out',
+    }, 0.6);
+  }
 
   if (roomTitleChars.length) {
     timeline.to(roomTitleChars, {
