@@ -31,6 +31,19 @@ export const NEUTRAL = {
 
 export const EMOTIONS = {
   neutral: NEUTRAL,
+  // Acecho: la base de Progress al despertar. La tapa superior pesa y la
+  // inferior queda plana; la tensión viene de la contención, no de una mueca.
+  watch: {
+    ...NEUTRAL,
+    up: { rot: -2.5, pos: 0.2 },
+    lo: { rot: 0, pos: 0.1 },
+    bow: 0,
+    sac: [55, 95],
+    micro: 0.55,
+    microGap: [1200, 2600],
+    blinkMs: 150,
+    blinkGap: [4200, 6800],
+  },
   // Escaneo: entrecerrado, sin gesto de tapa
   scan: { ...NEUTRAL, up: { rot: 0, pos: 0.5 }, sac: [40, 70], blinkGap: [4000, 7000] },
   // Enojo: canto interno del párpado superior baja (-25° en referencia local)

@@ -57,12 +57,28 @@ const SLEEP_AFTER = 6000; // inactividad para el sueño (ms)
 const CYCLE = ['angry', 'playful', 'sleepy'];
 const CYCLE_GAP = [3000, 5000];
 // Mood por carta (Discovery, Clarify, Design, Create)
-const BEATS = ['neutral', 'scan', 'playful', 'angry'];
+const BEATS = ['watch', 'scan', 'playful', 'angry'];
 // Umbral de cierre en que los ojos quedan cerrados (dispara eyesClosed). El cierre
 // lo maneja el tween del finale (progressCards3D), por eso el umbral es el final del tween.
 const CLOSE_AT = 0.999;
 
 const ENTER_POS = 0.5; // tapas a mitad al entrar (ojos cerrados)
+const WATCH_HOLD = 1250; // ms de fijación antes de entregar el ciclo emocional
+
+// Progreso no reutiliza la almendra redonda del hero: un corte más ancho y bajo,
+// con el borde inferior casi plano. Las tapas conservan su recorrido relativo,
+// así que las emociones existentes no cambian de lógica.
+const PROCESS_SHAPE = {
+  inner: [-0.95, 0.08],
+  outer: [1, -0.22],
+  up1: [-0.56, -1.05],
+  up2: [0.28, -1.12],
+  lo1: [0.45, 0.5],
+  lo2: [-0.4, 0.58],
+  top: 1.05,
+  bottom: 0.65,
+  tilt: 0.06,
+};
 
 const noise = createNoise2D();
 
@@ -139,7 +155,8 @@ export const processEyes = () => {
   );
 
   // Estado emocional
-  let curState = 'neutral';
+  let curState = 'watch';
+  let watchUntil = Infinity;
   let angryUntil = -Infinity;
   let scrollLog = []; // {t, dy}: desplazamientos recientes para medir brusquedad
   let lastScrollY = window.scrollY;
@@ -151,13 +168,14 @@ export const processEyes = () => {
   let lastActivityAt = performance.now();
   let cycleState = null;
   let cycleAt = 0;
+  let firstCycle = true;
   let wasClosed = false;
 
-  // Ojos: sólo se diferencian por el retardo del resorte (el derecho sigue un
-  // poco después). `s` guarda el gesto que realmente dibuja cada ojo.
+  // El derecho llega después y cada ojo tiene un sesgo mínimo de tapa: el par
+  // no se siente como dos calcomanías espejadas. `s` es el gesto dibujado.
   const eyes = [
-    { dir: -1, lag: 0 },
-    { dir: 1, lag: LAG_RIGHT },
+    { dir: -1, lag: 0, upBias: 0.012, upRotBias: -0.012 },
+    { dir: 1, lag: LAG_RIGHT, upBias: -0.006, upRotBias: 0.008 },
   ].map((e) => ({
     ...e,
     s: { upPos: ENTER_POS, upRot: 0, loPos: ENTER_POS, loRot: 0, bow: 0, tremor: 0 },
@@ -232,6 +250,12 @@ export const processEyes = () => {
   let blinkStart = -1;
   let nextBlink = performance.now() + 2000 + Math.random() * 2000;
   const blinkLevel = (now) => {
+    // La presentación es una fijación ininterrumpida: no hereda un parpadeo
+    // vencido mientras los ojos estuvieron fuera de pantalla.
+    if (bloom < 0.999 || now < watchUntil) {
+      blinkStart = -1;
+      return 0;
+    }
     const cfg = EMOTIONS[curState];
     if (blinkStart < 0 && now >= nextBlink) blinkStart = now;
     if (blinkStart < 0) return 0;
@@ -256,7 +280,7 @@ export const processEyes = () => {
   measure();
 
   // ─── Estado emocional: disparadores reactivos ───────────────────────
-  // Prioridad: enojo > escaneo > pícara > beat de carta > sueño > ciclo > neutral.
+  // Prioridad: enojo > escaneo > pícara > beat de carta > sueño > ciclo > acecho.
   let beatState = null;
   let lastActive = -1;
   const pickState = (now, scanning) => {
@@ -266,7 +290,7 @@ export const processEyes = () => {
     if (beatState) return beatState;
     if (now - lastActivityAt > SLEEP_AFTER) return 'sleepy';
     if (cycleState) return cycleState;
-    return 'neutral';
+    return 'watch';
   };
 
   // ─── Render ─────────────────────────────────────────────────────────
@@ -353,10 +377,17 @@ export const processEyes = () => {
 
     const mixTarget = lastCard !== null || scanning ? 1 : 0;
 
-    // Ciclo de emociones: sólo con el título fijo y los ojos abiertos
-    if (pinP > OPEN_FROM + 0.1 && riseP < 0.05) {
+    // La criatura primero sostiene la mirada. Ningún disparador ni ciclo puede
+    // convertir la primera apertura en una mueca o en un gesto amable.
+    const watching = bloom < 0.999 || now < watchUntil;
+
+    // Ciclo de emociones: sólo con el título fijo y la presentación ya resuelta
+    if (!watching && pinP > OPEN_FROM + 0.1 && riseP < 0.05) {
       if (now >= cycleAt) {
-        cycleState = CYCLE[Math.floor(Math.random() * CYCLE.length)];
+        // El primer corte emocional es intencional: el azar no puede devolver
+        // una cara amable inmediatamente después de la presentación.
+        cycleState = firstCycle ? 'angry' : CYCLE[Math.floor(Math.random() * CYCLE.length)];
+        firstCycle = false;
         cycleAt = now + rand(...CYCLE_GAP);
       }
     } else {
@@ -378,12 +409,20 @@ export const processEyes = () => {
     } else {
       beatState = null;
     }
-    curState = pickState(now, scanning);
+    curState = watching ? 'watch' : pickState(now, scanning);
     const tgt = FLAT[curState];
     // Apertura temporal, no scrubbeada: bloom avanza en tiempo real hacia el
     // umbral del pin (una ráfaga de scroll no se come la rendija de entrada).
     const bloomTarget = smoothstep(OPEN_FROM, OPEN_TO, pinP);
     bloom += clamp((bloomTarget - bloom), -dt / BLOOM_SEC, dt / BLOOM_SEC);
+    if (bloomTarget <= 0.001 && bloom <= 0.001) {
+      watchUntil = Infinity;
+      firstCycle = true;
+    }
+    if (bloom >= 0.999 && watchUntil === Infinity) {
+      watchUntil = now + WATCH_HOLD;
+      nextBlink = watchUntil + rand(...EMOTIONS.watch.blinkGap);
+    }
     const e = smoothstep(0, 1, clamp(bloom, 0, 1));
     progressState.eyes = e;
     const targets = {
@@ -475,9 +514,9 @@ export const processEyes = () => {
     // Ojo derecho sigue un poco después (LAG_RIGHT); el izquierdo es exacto
     for (const eye of eyes) {
       const f = eye.lag > 0 ? 1 - Math.exp(-dt / eye.lag) : 1;
-      eye.s.upPos += (upCover - eye.s.upPos) * f;
+      eye.s.upPos += (clamp(upCover + eye.upBias, 0, 1) - eye.s.upPos) * f;
       eye.s.loPos += (loCover - eye.s.loPos) * f;
-      eye.s.upRot += (g.upRot - eye.s.upRot) * f;
+      eye.s.upRot += (g.upRot + eye.upRotBias - eye.s.upRot) * f;
       eye.s.loRot += (g.loRot - eye.s.loRot) * f;
       eye.s.bow += (g.bow - eye.s.bow) * f;
       eye.s.tremor = g.tremor;
@@ -506,6 +545,7 @@ export const processEyes = () => {
       for (const eye of eyes) {
         drawEye(ctx, eye, eye.dir < 0 ? cx - gap / 2 : cx + gap / 2, eyeCy, R, {
           dx: -gazeX * R * 0.45, // ambos ojos se desplazan hacia el lado de la mirada
+          shape: PROCESS_SHAPE,
           upRotExtra: lookUpRot + tremorRot,
           loRotExtra: lookLoRot,
         });
