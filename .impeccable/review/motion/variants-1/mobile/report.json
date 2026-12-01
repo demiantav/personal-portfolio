@@ -1,0 +1,118 @@
+[
+  {
+    "u": 0.06,
+    "state": {
+      "p": 0.025015833333333327,
+      "active": 0,
+      "center": 0,
+      "ring": 0,
+      "absorb": 0,
+      "close": 0,
+      "reveal": 0,
+      "revealMax": 832.1494675291701,
+      "revealX": 195,
+      "revealY": 253.19972922583221,
+      "inhale": 0,
+      "backFocus": 0,
+      "cardReveal": 0,
+      "eyes": 1,
+      "eyeX": 195,
+      "eyeY": 253.19972922583221
+    },
+    "card": {
+      "x": 113.20539855957031,
+      "y": 399.336181640625,
+      "width": 171.5751495361328,
+      "height": 249.64227294921875,
+      "opacity": "1",
+      "faceOpacity": "0.8735"
+    }
+  },
+  {
+    "u": 0.28,
+    "state": {
+      "p": 0.11717566666666665,
+      "active": 0,
+      "center": 0,
+      "ring": 0,
+      "absorb": 0,
+      "close": 0,
+      "reveal": 0,
+      "revealMax": 835.566735157977,
+      "revealX": 195,
+      "revealY": 249.60220379260275,
+      "inhale": 0,
+      "backFocus": 1,
+      "cardReveal": 0.042639749569749176,
+      "eyes": 1,
+      "eyeX": 195,
+      "eyeY": 249.60220379260275
+    },
+    "card": {
+      "x": 95.8198471069336,
+      "y": 352.521240234375,
+      "width": 203.25527954101562,
+      "height": 308.32208251953125,
+      "opacity": "1",
+      "faceOpacity": "1"
+    }
+  },
+  {
+    "u": 0.68,
+    "state": {
+      "p": 0.28470933333333326,
+      "active": 0,
+      "center": 0,
+      "ring": 0,
+      "absorb": 0,
+      "close": 0,
+      "reveal": 0,
+      "revealMax": 912.7946010431913,
+      "revealX": 195,
+      "revealY": 168.7998435608458,
+      "inhale": 0,
+      "backFocus": 0,
+      "cardReveal": 1,
+      "eyes": 1,
+      "eyeX": 195,
+      "eyeY": 168.7998435608458
+    },
+    "card": {
+      "x": 48.704872131347656,
+      "y": 284.83056640625,
+      "width": 292.59027099609375,
+      "height": 443.1226806640625,
+      "opacity": "1",
+      "faceOpacity": "1"
+    }
+  },
+  {
+    "u": 0.9,
+    "state": {
+      "p": 0.37687099999999996,
+      "active": 0,
+      "center": 0,
+      "ring": 0,
+      "absorb": 0,
+      "close": 0,
+      "reveal": 0,
+      "revealMax": 912.794450746035,
+      "revealX": 195,
+      "revealY": 168.8000000004289,
+      "inhale": 0,
+      "backFocus": 0,
+      "cardReveal": 1,
+      "eyes": 1,
+      "eyeX": 195,
+      "eyeY": 168.8000000004289
+    },
+    "card": {
+      "x": -48.924137115478516,
+      "y": 125.50664520263672,
+      "width": 477.0654296875,
+      "height": 744.9219360351562,
+      "opacity": "1",
+      "faceOpacity": "1"
+    }
+  }
+]

@@ -342,10 +342,12 @@ export const progressFog = () => {
     veilGl.drawArrays(veilGl.TRIANGLES, 0, 3);
 
     const ab = progressState.absorb;
-    speed += (1 + 7 * ab * ab - speed) * (1 - Math.exp(-dt * 2.5));
+    // Una inhalación breve acompaña la presentación del primer dorso.
+    const focus = progressState.backFocus;
+    speed += (1 + 7 * ab * ab + 0.8 * focus - speed) * (1 - Math.exp(-dt * 2.5));
     flow += dt * speed;
     light += dt * speed;
-    inV += (0.1 + 0.6 * ab * ab * ab - inV) * (1 - Math.exp(-dt * 2.5));
+    inV += (0.1 + 0.6 * ab * ab * ab + 0.25 * focus - inV) * (1 - Math.exp(-dt * 2.5));
     inPhase = (inPhase + dt * inV) % 1;
     lag += (ab - lag) * (1 - Math.exp(-dt * 0.6));
     gl.useProgram(program);

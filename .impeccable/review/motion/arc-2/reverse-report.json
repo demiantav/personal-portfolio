@@ -1,0 +1,23 @@
+{
+  "states": [
+    {
+      "name": "second-front",
+      "active": 1,
+      "firstDepth": 0.932708,
+      "secondDepth": 1
+    },
+    {
+      "name": "reverse-relay",
+      "active": 1,
+      "firstDepth": 0.968654,
+      "secondDepth": -1
+    },
+    {
+      "name": "reverse-first-front",
+      "active": 0,
+      "firstDepth": 1,
+      "secondDepth": -0.999802
+    }
+  ],
+  "errors": 0
+}

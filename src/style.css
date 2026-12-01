@@ -1721,17 +1721,13 @@ body.skills-intro-active header {
 }
 
 .progress__card {
-  display: flex;
-  flex-direction: column;
+  position: relative;
   flex-shrink: 0;
-  justify-content: space-around;
-  align-items: center;
-  color: var(--bg-color);
   border-radius: 0.5rem;
-  background-color: var(--primary-color);
   width: var(--fluid-250-400);
   height: 430px;
   rotate: -12deg;
+  transform-style: preserve-3d;
 
   img {
     width: 100px;
@@ -1745,14 +1741,84 @@ body.skills-intro-active header {
   p {
     font-weight: lighter;
   }
+}
 
-  div:first-of-type {
+.progress__card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.progress__card-front {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  color: var(--bg-color);
+  background-color: var(--primary-color);
+  transform: translateZ(1px);
+
+  > div:first-of-type {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 1.5rem;
     width: 50%;
   }
+}
+
+.progress__card-back {
+  display: grid;
+  place-items: center;
+  color: var(--primary-color);
+  background-color: var(--bg-color);
+  border: 1px solid color-mix(in srgb, var(--primary-color) 72%, transparent);
+  transform: rotateY(180deg) translateZ(1px);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--primary-color) 38%, transparent);
+    border-radius: 0.25rem;
+    pointer-events: none;
+  }
+}
+
+.progress__card-back-sigil {
+  width: 62%;
+  max-width: 220px;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.progress__card-back-diamond {
+  opacity: 0.38;
+}
+
+.progress__card-back-pupil {
+  fill: currentColor;
+  stroke: none;
+}
+
+.progress__card-back-number {
+  position: absolute;
+  top: 1.35rem;
+  left: 1.35rem;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+
+.progress__card-back-number--bottom {
+  inset: auto 1.35rem 1.35rem auto;
+  transform: rotate(180deg);
 }
 
 .progress__card:nth-child(even) {
@@ -1763,6 +1829,10 @@ body.skills-intro-active header {
   display: flex;
   justify-content: center;
   width: 100%;
+
+  .progress__card-footer-inverted {
+    rotate: 180deg;
+  }
 
   p:last-of-type {
     transform: translateX(50px);
@@ -1775,15 +1845,14 @@ body.skills-intro-active header {
 
 .progress-section_wrapper {
   display: flex;
-  flex-wrap: nowrap;
-  will-change: transform;
+  flex-wrap: wrap;
+  justify-content: center;
   position: relative;
-  gap: 10rem;
+  gap: var(--space-2xl) var(--space-l);
 }
 
-/* Escena 3D (progressCards3D.js): sólo con JS y sin reduce-motion. Las cartas se
-   apilan en profundidad sobre la capa del humo; sin la clase queda el carrusel
-   horizontal estático. La inclinación pasa a GSAP (rotationZ). */
+/* La escena usa una sola cámara y las cards se desplazan en Z sin pausa.
+   Cada una muestra su dorso al fondo y revela el frente durante el giro. */
 .progress-section--3d {
   height: 100dvh;
   overflow: hidden;
@@ -1800,20 +1869,19 @@ body.skills-intro-active header {
   inset: 0;
   display: block;
   gap: 0;
-  will-change: auto;
-  perspective: 1200px;
+  perspective: var(--progress-perspective, 900px);
+  /* El punto de fuga cae sobre el centro de la card: al crecer, la card engulle
+     la cámara en lugar de escaparse hacia un costado. */
+  perspective-origin: var(--progress-perspective-origin, 50% 60%);
   transform-style: preserve-3d;
 }
 
-/* Cards: layout original (alto y espaciado de .progress__card). Sólo se mueven y
-   escalan en el escenario: el centro queda en 64%, debajo de los ojos (reposo en
-   0.30H). progressCards3D.js aplica la escala base y la pose 3D. */
 .progress-section--3d .progress__card {
   position: absolute;
-  left: 50%;
-  top: 64%;
+  left: var(--progress-card-x, 50%);
+  top: var(--progress-card-y, 60%);
   rotate: none;
-  will-change: transform, filter, opacity;
+  transform-style: preserve-3d;
 }
 
 /* Humo fijo (progressFog.js): un solo canvas en el viewport, detrás del contenido

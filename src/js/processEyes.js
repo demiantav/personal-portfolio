@@ -21,7 +21,8 @@ import { drawEye } from './eyeRender.js';
 // Reduced-motion / sin JS: sin overlay.
 const REDUCE = '(prefers-reduced-motion: reduce)';
 const COARSE = '(hover: none)';
-const EYE_TOP = 0.3; // reposo de los ojos tras el pin (fracción de H): cards y finale
+const EYE_TOP = 0.3; // reposo de los ojos tras el pin y durante el primer dorso
+const EYE_READ_TOP = 0.2; // los ojos ceden espacio cuando el frente comienza a revelarse
 const OPEN_FROM = 0.6; // progreso del pin en que empiezan a entrar (título ya salió)
 const OPEN_TO = 1; // y en que terminan de abrir
 const BLOOM_SEC = 1; // s: duración fija de la apertura (no scrubbeada al scroll)
@@ -413,9 +414,11 @@ export const processEyes = () => {
     // deja de dibujarse, así el loop puede pausarse
     const alphaTarget = e > 0.001 && progressState.close < 0.999 ? 1 : 0;
     const anchorY = titleSection.offsetHeight / 2;
-    // Tras el pin los ojos suben a su reposo (EYE_TOP) y se quedan ahí, también
-    // durante el finale de absorción
-    const restY = anchorY + (H * EYE_TOP - anchorY) * smoothstep(0, 1, riseP);
+    // Tras el pin suben a EYE_TOP; al acercarse el primer frente hacen una
+    // segunda subida hasta EYE_READ_TOP. El finale todavía puede centrarlos.
+    const rise = smoothstep(0, 1, riseP);
+    const readingTop = EYE_TOP + (EYE_READ_TOP - EYE_TOP) * progressState.cardReveal;
+    const restY = anchorY + (H * readingTop - anchorY) * rise;
     const eyeCyTarget = restY + (H * 0.5 - restY) * progressState.center;
     if (!cyInit) {
       sCy.v = eyeCyTarget;
@@ -440,11 +443,18 @@ export const processEyes = () => {
       lastOpacity = opacity;
     }
 
-    // Mirada: persecución (scroll) + sacádicos (objetivo) + microderiva
+    // Mirada: persecución (scroll) + sacádicos (objetivo) + microderiva.
+    // Durante la presentación del primer dorso, ambos ojos convergen al sigilo
+    // de la carta y abandonan temporalmente el escaneo aleatorio.
     const sac = sacAt(now);
     const driftX = noise(tSec * 1.3, 40) * DRIFT_AMP;
-    const gazeX = mix * sac.x + (1 - mix) * scrollGazeX + driftX;
-    const gazeY = mix * sac.y;
+    const focus = progressState.backFocus;
+    const focusCard = focus > 0.001 ? cardItems()[0] : null;
+    const focusGaze = focusCard ? gazeFor(focusCard) : { x: 0, y: 0 };
+    const baseGazeX = mix * sac.x + (1 - mix) * scrollGazeX + driftX;
+    const baseGazeY = mix * sac.y;
+    const gazeX = baseGazeX + (focusGaze.x - baseGazeX) * focus;
+    const gazeY = baseGazeY + (focusGaze.y - baseGazeY) * focus;
 
     // Cobertura final: estado + cierre al final del recorrido + parpadeo + squint
     // Los párpados cierran al final del finale, por scroll
@@ -488,7 +498,7 @@ export const processEyes = () => {
       // Latido mientras absorbe: más rápido cuanto más humo traga; se apaga al cerrar
       const drainT = progressState.absorb;
       const beat = 0.012 * drainT * (1 - progressState.close) * Math.sin(tSec * Math.PI * 2 * (2 + 3 * drainT));
-      const R = Math.min(W * 0.055, H * 0.085) * (1 + progressState.inhale + beat);
+      const R = Math.min(W * 0.055, H * 0.085) * (1 + progressState.inhale + 0.06 * focus + beat);
       const cx = W / 2;
       const gap = R * 4.4;
       // Temblor fino sólo en enojo

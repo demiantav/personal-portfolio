@@ -1,0 +1,9 @@
+{
+  "reduced": true,
+  "scene3d": false,
+  "pinSpacer": false,
+  "eyesCanvas": false,
+  "fogCanvas": false,
+  "cardOpacity": "1",
+  "cardVisibility": "visible"
+}

@@ -9,6 +9,8 @@
 // revealMax: radio en px con el que el aro cubre toda la pantalla (lo fija el humo).
 // revealX/revealY: origen del aro, congelado mientras corre (los ojos siguen moviéndose).
 // inhale: escala relativa del ojo durante el finale (anticipación de la succión).
+// backFocus: presentación del primer dorso 0→1; sincroniza mirada, escala y humo.
+// cardReveal: aproximación del primer frente 0→1; los ojos ceden espacio vertical.
 // eyes: apertura de los ojos 0→1 (bloom); el humo del título arranca con ella.
 // eyeX/eyeY: centro de los ojos en px de viewport.
 export const progressState = {
@@ -23,6 +25,8 @@ export const progressState = {
   revealX: 0,
   revealY: 0,
   inhale: 0,
+  backFocus: 0,
+  cardReveal: 0,
   eyes: 0,
   eyeX: 0,
   eyeY: 0,
