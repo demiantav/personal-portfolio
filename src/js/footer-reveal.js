@@ -167,11 +167,67 @@ export const footerReveal = () => {
   measure();
   window.addEventListener('resize', measure);
 
-  // El radio del agujero (r · revealMax) decide cuándo cada elemento arranca o se
-  // revierte. Al completarse el aro, las máscaras se liberan.
   let lastReveal = -1;
   let settled = false;
+
+  // Si el usuario aterriza de golpe al final (End, scrollbar, #contact), el aro
+  // puede no haber recorrido el pie y quedaría un footer vacío. Al tocar el
+  // fondo forzamos el estado final; al salir, el ticker retoma el control.
+  let forced = false;
+  // Durante el preloader el body está fijo y el documento colapsado: un scrollY
+  // de 0 podría parecer "fondo". Exigimos scroll real para forzar el estado.
+  const nearBottom = () =>
+    window.scrollY > 0 &&
+    window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+  // Mientras el pie siga siendo la capa visible (última altura de footer),
+  // mantenemos el estado forzado. Recién al salir de esa zona se libera.
+  const atFooter = () => {
+    if (window.scrollY <= 0) return false;
+    const distance = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+    return distance <= footer.offsetHeight + 24;
+  };
+
+  const forceSettle = () => {
+    forced = true;
+    // progressCards3D cierra el ojo/aro a mano: sin esto el velo seguiría
+    // tapando el pie aunque los textos ya estén visibles.
+    window.dispatchEvent(new Event('footer-force-reveal'));
+    groups.forEach((g) => {
+      g.on = true;
+      g.tl.progress(1);
+    });
+    setMasks(true);
+  };
+
+  const syncBottom = () => {
+    if (nearBottom()) {
+      if (!forced) forceSettle();
+      return;
+    }
+    if (forced && !atFooter()) {
+      forced = false;
+      // Devolvemos el pie a su estado oculto: el velo vuelve a taparlo y, al
+      // re-entrar, la secuencia del aro arranca desde cero en vez de mostrar
+      // textos ya revelados detrás del agujero.
+      groups.forEach((g) => {
+        g.on = false;
+        g.tl.progress(0);
+      });
+      setMasks(false);
+      lastReveal = -1;
+      settled = false;
+      window.dispatchEvent(new Event('footer-release-reveal'));
+    }
+  };
+
+  window.addEventListener('scroll', syncBottom, { passive: true });
+  window.addEventListener('resize', syncBottom);
+  syncBottom();
+
+  // El radio del agujero (r · revealMax) decide cuándo cada elemento arranca o se
+  // revierte. Al completarse el aro, las máscaras se liberan.
   gsap.ticker.add(() => {
+    if (forced) return;
     const r = progressState.reveal;
     if (r === lastReveal) return;
     lastReveal = r;

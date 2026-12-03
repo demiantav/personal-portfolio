@@ -30,7 +30,6 @@
       }
 
       html {
-        container-type: scroll-state;
         scrollbar-gutter: stable;
         scrollbar-gutter: stable;
         scroll-behavior: smooth;
@@ -437,7 +436,12 @@
             </a>
           </div>
 
-          <nav class="header__nav-menu padding--inline" id="main-menu" aria-label="Main">
+          <nav
+            class="header__nav-menu padding--inline"
+            id="main-menu"
+            aria-label="Main"
+            tabindex="-1"
+          >
             <div class="header__container-logo">
               <img src="./src/images/demi..svg" class="header__logo-img" alt="logo-portfolio" />
               <button class="header__hamb" aria-label="close menu">
@@ -1015,6 +1019,7 @@
       aria-modal="true"
       aria-labelledby="project-modal-title"
       aria-hidden="true"
+      tabindex="-1"
     >
       <div class="project-modal__backdrop" data-close></div>
       <div class="project-modal__panel">

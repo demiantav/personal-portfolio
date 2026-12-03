@@ -166,7 +166,9 @@ html::-webkit-scrollbar {
 header {
   /* fijo al fondo del viewport: la celda de grilla crece con el pin-spacer
      del hero (2700px) y cualquier alineación dentro de ella deja el header
-     fuera de pantalla; las scroll-state queries controlan su opacidad */
+     fuera de pantalla. La visibilidad la gobierna headerTheme.js:
+     · mobile: se esconde al scrollear hacia abajo y vuelve al subir
+     · todos: se esconde cuando el footer empieza a revelarse */
   position: fixed;
   inset-inline: 0;
   bottom: 0;
@@ -175,16 +177,35 @@ header {
   z-index: 10;
   padding-block: 2.5rem;
   width: 100%;
-  transition: all 0.3s;
+  transition:
+    opacity 0.3s ease,
+    visibility 0s linear 0s,
+    translate 0.3s var(--bounce);
+}
 
-  @container scroll-state(scrolled: bottom) {
-    opacity: 0;
-    pointer-events: none;
-  }
+/* Sólo opacity + visibility: transformar el header crearía un containing block
+   para el overlay fixed del menú mobile y lo desplazaría con la barra. */
+header.header--hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    visibility 0s linear 0.3s,
+    translate 0.3s var(--bounce);
+}
 
-  @container scroll-state(scrolled: top) {
-    opacity: 1;
-    pointer-events: auto;
+/* Si el foco está dentro de la barra, nunca la ocultamos. */
+header:focus-within {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header,
+  header.header--hidden {
+    transition: none;
   }
 }
 
@@ -542,6 +563,53 @@ header {
       background-color 0.3s ease,
       border-color 0.3s ease;
   }
+}
+
+/* La barra puede quedar sobre una foto (galería, cards de proyectos) dentro de
+   una sección clara. Ahí el texto negro desaparece: el nav vuelve al tema
+   oscuro y suma una sombra suave para leerse sobre cualquier imagen.
+   El logo se resuelve aparte (header--logo-on-media): si la foto está debajo
+   de él, se mantiene blanco con sombra en vez de negro. */
+@media (width >= 970px) {
+  .header--on-media .header__nav-menu {
+    color: white;
+    text-shadow:
+      0 1px 10px rgb(0 0 0 / 0.55),
+      0 0 2px rgb(0 0 0 / 0.7);
+  }
+
+  .header--on-media .header__nav-link:where(.active) {
+    color: var(--bg-color);
+    text-shadow: none;
+  }
+
+  .header--on-media .active::before {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+  }
+
+  .header--on-media .roll__alt {
+    color: var(--primary-color);
+  }
+
+  .header--on-media .header__nav-link:where(.active) .roll__alt {
+    color: currentColor;
+  }
+}
+
+/* En mobile el nav es el overlay, pero el logo sigue viviendo en la barra:
+   sobre coral tiene que ser negro, igual que en desktop. */
+@media (width < 970px) {
+  .header--on-light .header__logo-img {
+    filter: brightness(0);
+  }
+}
+
+/* La foto manda sobre el tema de sección: si el logo cae sobre una imagen,
+   vuelve a blanco y gana una sombra para conservar contraste. Va último para
+   pisar tanto el brightness(0) de About/Skills como el filtro base. */
+.header--logo-on-media .header__logo-img {
+  filter: drop-shadow(0 1px 10px rgb(0 0 0 / 0.7));
 }
 
 .open {
@@ -2824,5 +2892,39 @@ html.project-modal-open {
   /* GitHub (el LinkedIn es inline con currentColor) */
   .header__container-social-links img {
     filter: brightness(0);
+  }
+
+  /* Mientras el overlay está abierto la barra tiene que quedar visible,
+     incluso si venía oculta por dirección de scroll o por el footer.
+     Va al final para pisar body.skills-intro-active header y header--hidden. */
+  html.menu-open header {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    translate: none;
+  }
+}
+
+/* ===== Foco visible =====
+   El azul nativo del navegador rompía la paleta (sobre todo en los cierres
+   de modal/menú). Usamos currentColor: blanco/coral sobre fondos oscuros,
+   negro sobre coral. Es un contorno, no un box-shadow, para que funcione
+   también en forced-colors. */
+:where(a, button, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* Los contenedores que reciben foco programático (diálogo y menú) no son
+   controles: su indicador es el contenido que anuncian, no un aro alrededor
+   de toda la pantalla. El primer Tab sí cae en un control con foco visible. */
+.project-modal:focus,
+#main-menu:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(a, button, summary, [tabindex]:not([tabindex='-1'])) {
+    transition: none;
   }
 }

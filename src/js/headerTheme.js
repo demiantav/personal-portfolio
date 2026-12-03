@@ -1,45 +1,98 @@
-// El header es una barra fija abajo, transparente. Sobre las secciones de fondo
-// claro (About coral, Skills durazno) el logo/letras blancos y la bubble coral
-// pierden contraste. Acá se detecta qué sección está detrás del header y se
-// togglea .header--on-light + data-surface (el tema visual vive en CSS).
-// Hit-test con elementsFromPoint: maneja bien el overlap apilado About -> Skills
-// sin sumar más ScrollTriggers.
+// El header es una barra fija abajo, transparente. Este módulo gobierna dos
+// cosas que dependen de lo que hay detrás:
+//
+//  · TEMA: sobre About/Skills (fondos claros) el logo y los links pasan a
+//    negro. Si la barra cae sobre una foto, el nav vuelve al tema oscuro y
+//    suma una sombra para no perderse contra la imagen.
+//  · VISIBILIDAD: en mobile la barra se esconde al scrollear hacia abajo y
+//    vuelve al subir (así no tapa el texto). En todos los breakpoints se
+//    esconde cuando el footer empieza a revelarse, para no chocar con su
+//    contenido.
+//
+// Hit-test con elementsFromPoint: maneja bien el overlap apilado About → Skills
+// sin sumar ScrollTriggers. La decisión se toma una vez por frame.
 const LIGHT_SECTIONS = '.main__about-me-section, .main__skills-section';
+const MEDIA = 'img, .main__project-trigger';
+const MOBILE = '(width < 970px)';
+const DESKTOP = '(width >= 970px)';
+const DIRECTION_DELTA = 8; // px de scroll para considerar un cambio de dirección
+const HIDE_AFTER = 120; // no escondemos la barra en el hero
 
 export const headerTheme = () => {
   const header = document.querySelector('header');
+  const footer = document.querySelector('#contact');
   if (!header) return;
 
-  const desktop = window.matchMedia('(width >= 970px)');
+  const root = document.documentElement;
+  const mobile = window.matchMedia(MOBILE);
+  const desktop = window.matchMedia(DESKTOP);
+  const logo = header.querySelector('.header__container > .header__container-logo');
+  const nav = header.querySelector('.header__nav-menu');
+  const navList = nav?.querySelector('ul');
+
   let raf = 0;
+  let lastY = window.scrollY;
+  let direction = 0;
+  let hidden = header.classList.contains('header--hidden');
+
+  // Primer elemento detrás de la barra (ignorando todo lo que vive dentro
+  // del header, incluido el overlay del menú mobile).
+  const behindAt = (x, y) =>
+    document.elementsFromPoint(x, y).find((node) => !header.contains(node));
+
+  const isMedia = (el) => !!el?.closest(MEDIA);
+
+  const atFooter = () => {
+    if (!footer || window.scrollY <= 0) return false;
+    const distance = root.scrollHeight - window.innerHeight - window.scrollY;
+    // El footer se empieza a destapar cuando entra en los últimos `footerH`
+    // píxeles del documento. Nos adelantamos un poco para no verlo chocar.
+    return distance <= footer.offsetHeight + 24;
+  };
 
   const update = () => {
     raf = 0;
 
-    // Durante una View Transition el overlay tapa el hit-test: congelar el tema
-    // para que no parpadee. Se re-ejecuta al terminar (evento 'vt-done').
-    if (document.documentElement.classList.contains('vt-active')) return;
+    const y = window.scrollY;
+    const menuOpen = root.classList.contains('menu-open');
+    const focusInHeader = header.contains(document.activeElement);
 
-    // Solo desktop: en mobile el nav es overlay y no queremos tocar su tema
-    if (!desktop.matches) {
-      header.classList.remove('header--on-light');
-      delete header.dataset.surface;
-      return;
+    // ── Visibilidad ─────────────────────────────────────────────────
+    let nextHidden = atFooter();
+    // Abrir el menú deja la barra visible y resetea la dirección: al cerrarlo
+    // no queremos que se esconda inmediatamente por el último gesto de scroll.
+    if (menuOpen) direction = -1;
+
+    if (!menuOpen && !focusInHeader && mobile.matches) {
+      const delta = y - lastY;
+      if (Math.abs(delta) > DIRECTION_DELTA) direction = delta > 0 ? 1 : -1;
+      if (y <= HIDE_AFTER) direction = -1;
+      if (direction > 0 && y > HIDE_AFTER) nextHidden = true;
     }
 
+    if (nextHidden !== hidden) {
+      hidden = nextHidden;
+      header.classList.toggle('header--hidden', hidden);
+    }
+    lastY = y;
+
+    // Durante una View Transition el overlay tapa el hit-test y durante el
+    // menú mobile el overlay es lo único visible: congelamos el tema.
+    if (root.classList.contains('vt-active') || menuOpen) return;
+
+    // ── Tema de sección ─────────────────────────────────────────────
     const rect = header.getBoundingClientRect();
-    const y = rect.top + rect.height / 2;
+    const cy = rect.top + rect.height / 2;
     const xs = [rect.left + 48, (rect.left + rect.right) / 2, rect.right - 48];
 
-    let match = null;
+    let lightEl = null;
     for (const x of xs) {
-      const el = document.elementsFromPoint(x, y).find((node) => !header.contains(node));
-      match = el?.closest(LIGHT_SECTIONS);
-      if (match) break;
+      lightEl = behindAt(x, cy)?.closest(LIGHT_SECTIONS) ?? null;
+      if (lightEl) break;
     }
 
-    const surface = match
-      ? match.classList.contains('main__skills-section')
+    const surface = lightEl
+      ? lightEl.classList.contains('main__skills-section')
         ? 'skills'
         : 'about'
       : '';
@@ -47,6 +100,30 @@ export const headerTheme = () => {
     header.classList.toggle('header--on-light', !!surface);
     if (surface) header.dataset.surface = surface;
     else delete header.dataset.surface;
+
+    // ── Tema sobre imagen ───────────────────────────────────────────
+    // El nav se evalúa en su propia caja: si cualquier link cae sobre una
+    // foto, toda la fila pasa a tema oscuro con sombra. El logo se evalúa
+    // por separado porque puede estar sobre coral mientras el nav está
+    // sobre la foto (galería) o al revés (cards de proyectos).
+    if (desktop.matches && navList) {
+      const nr = navList.getBoundingClientRect();
+      const ny = nr.top + nr.height / 2;
+      const navOnMedia = [nr.left + 8, nr.left + nr.width / 2, nr.right - 8].some((x) =>
+        isMedia(behindAt(x, ny)),
+      );
+      header.classList.toggle('header--on-media', navOnMedia);
+    } else {
+      header.classList.remove('header--on-media');
+    }
+
+    if (logo) {
+      const lr = logo.getBoundingClientRect();
+      header.classList.toggle(
+        'header--logo-on-media',
+        isMedia(behindAt(lr.left + lr.width / 2, cy)),
+      );
+    }
   };
 
   const schedule = () => {
@@ -55,7 +132,25 @@ export const headerTheme = () => {
 
   schedule();
   window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('scrollend', schedule, { passive: true });
   window.addEventListener('resize', schedule);
+  window.addEventListener('load', schedule);
+  window.addEventListener('pageshow', schedule);
   window.addEventListener('vt-done', schedule);
+  document.addEventListener('focusin', schedule);
+  document.addEventListener('focusout', schedule);
+  mobile.addEventListener('change', schedule);
   desktop.addEventListener('change', schedule);
+  document.fonts?.ready.then(schedule);
+
+  // El documento cambia de alto al desbloquear el scroll del preloader y al
+  // cargar imágenes/fuentes. Sin esto una medición temprana podía dejar el
+  // header escondido en el tope hasta el primer scroll.
+  if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(document.body);
+
+  // menu-open / vt-active viven en <html>: re-evaluamos cuando cambian.
+  new MutationObserver(schedule).observe(root, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
 };

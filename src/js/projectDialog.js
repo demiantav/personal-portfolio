@@ -14,6 +14,7 @@ const REDUCE = '(prefers-reduced-motion: reduce)';
 export const initProjectDialog = () => {
   const modal = document.querySelector('.project-modal');
   if (!modal) return;
+  if (!modal.hasAttribute('tabindex')) modal.setAttribute('tabindex', '-1');
 
   const img = modal.querySelector('.project-modal__img');
   const indexCurrent = modal.querySelector('.project-modal__index-current');
@@ -147,6 +148,14 @@ export const initProjectDialog = () => {
     if (!list.length) return;
     const first = list[0];
     const last = list[list.length - 1];
+    // El foco inicial vive en el diálogo. Tab entra por el primer control y
+    // Shift+Tab por el último, sin escapar al documento de fondo.
+    if (document.activeElement === modal) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+      return;
+    }
+
     if (e.shiftKey && document.activeElement === first) {
       e.preventDefault();
       last.focus();
@@ -161,7 +170,9 @@ export const initProjectDialog = () => {
     modal.removeAttribute('aria-hidden');
     lockScroll(true);
     setInert(true);
-    closeBtn.focus({ preventScroll: true });
+    // Foco al contenedor con aria-labelledby: el lector anuncia el diálogo y
+    // no aparece el aro azul sobre el botón de cerrar al abrir con mouse.
+    modal.focus({ preventScroll: true });
   };
 
   const hide = () => {

@@ -273,6 +273,42 @@ export const progressCards3D = () => {
     },
   });
 
+  // Aterrizar en el footer de golpe (End, scrollbar, #contact) saltea el tramo
+  // de scroll que alimenta el finale: la sección queda fuera de pantalla y el
+  // ticker deja de pintar antes de que el aro revele el pie. footer-reveal.js
+  // avisa cuando toca el fondo y acá cerramos la secuencia a mano; al salir se
+  // revierte y el scroll vuelve a mandar.
+  const settleFinale = (on) => {
+    if (on) {
+      state.v = 1;
+      ringWanted = true;
+      shutWanted = true;
+      ringTween.progress(1);
+      shutTween.progress(1);
+      revealTween.progress(1);
+      paint(1);
+      window.dispatchEvent(new Event('eyesClosed'));
+      return;
+    }
+
+    ringWanted = false;
+    shutWanted = false;
+    revealTween.progress(0);
+    shutTween.progress(0);
+    ringTween.progress(0);
+    progressState.reveal = 0;
+    progressState.close = 0;
+    progressState.ring = 0;
+    progressState.absorb = 0;
+    progressState.inhale = 0;
+    window.dispatchEvent(new Event('eyesOpened'));
+  };
+
+  window.addEventListener('footer-force-reveal', () => settleFinale(true));
+  window.addEventListener('footer-release-reveal', () => settleFinale(false));
+
+  // Pintado continuo sólo con la sección en pantalla: la respiración de cada
+  // carta necesita frames aunque el scroll esté quieto.
   let inView = false;
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;

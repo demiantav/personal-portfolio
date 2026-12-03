@@ -126,7 +126,10 @@ const openMenu = () => {
   $menu.classList.add('open');
   $openBtn?.setAttribute('aria-expanded', 'true');
   lockScroll(true);
-  requestAnimationFrame(() => $closeBtn?.focus({ preventScroll: true }));
+  // El foco va al contenedor, no al botón de cerrar: así no aparece el aro de
+  // foco sobre un control que el usuario no eligió. El primer Tab cae en el
+  // cierre y desde ahí el trap funciona normal.
+  requestAnimationFrame(() => $menu?.focus({ preventScroll: true }));
   if (reduceMotion.matches) return;
   setHidden();
   playIntro();
@@ -168,6 +171,15 @@ const onKeydown = (e) => {
   if (!list.length) return;
   const first = list[0];
   const last = list[list.length - 1];
+
+  // El foco inicial está en el <nav>. Tab entra por el primer control y
+  // Shift+Tab por el último, cerrando el ciclo por los dos extremos.
+  if (document.activeElement === $menu) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+    return;
+  }
+
   if (e.shiftKey && document.activeElement === first) {
     e.preventDefault();
     last.focus();
@@ -214,6 +226,7 @@ export const animateMenu = () => {
   const d = document;
   $menu = d.querySelector('.header__nav-menu');
   if (!$menu) return;
+  if (!$menu.hasAttribute('tabindex')) $menu.setAttribute('tabindex', '-1');
   $links = d.querySelectorAll('.header__nav-link');
   $openBtn = d.querySelector('.header__hamb[aria-label="open menu"]');
   $closeBtn = d.querySelector('.header__hamb[aria-label="close menu"]');
