@@ -232,6 +232,9 @@ export const progressCards3D = () => {
     cards.forEach((card, i) => {
       const s = pose(g - i, c, i);
       if (i === 0) progressState.backFocus = s.focus;
+      // Puerta del hover (progressCardHover.js): la carta sólo responde al
+      // cursor cuando está sentada, materializada y sin desenfoque de lectura.
+      card.__hoverSeated = s.alpha > 0.99 && s.blur <= 0.05;
       // La fila converge al centro; en desktop la saliente abre una diagonal
       // para descubrir el dorso de la siguiente. En mobile el relevo es vertical.
       const spread = c.offX[i] * W * (1 - s.arrival);

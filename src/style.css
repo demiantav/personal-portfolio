@@ -1752,6 +1752,17 @@ body.skills-intro-active header {
   -webkit-backface-visibility: hidden;
 }
 
+/* Wrapper del hover (progressCardHover.js): aísla el tilt del cursor de las
+   transforms de scroll del <article>. preserve-3d mantiene el giro al dorso y
+   el radius hereda hacia las caras. */
+.progress__card-inner {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
 .progress__card-front {
   display: flex;
   flex-direction: column;
@@ -2398,11 +2409,6 @@ body.progress-stage .main__progress-section {
   --cursor-w: 96px;
   --cursor-h: 96px;
   --cursor-color: var(--primary-color);
-}
-
-/* Sobre una tarjeta coral del proceso el aro se oscurece para contrastar */
-.cursor--scroll.cursor--on-card {
-  --cursor-color: var(--bg-color);
 }
 
 /* Sobre secciones claras (About / Skills) el aro es casi negro.

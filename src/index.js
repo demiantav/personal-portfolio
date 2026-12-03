@@ -9,6 +9,7 @@ import { sectionOverlap } from './js/section-overlap.js';
 import { skillsSmokeReveal } from './js/skillsSmokeReveal.js';
 import { skillsProgressReveal } from './js/skillsProgressReveal.js';
 import { processEyes } from './js/processEyes.js';
+import { progressCardHover } from './js/progressCardHover.js';
 import { footerReveal } from './js/footer-reveal.js';
 import { initHeroZoomTransition } from './js/hero-zoom-transition.js';
 import { headerTheme } from './js/headerTheme.js';
@@ -63,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
       animateSectionText();
       initHeroZoomTransition();
       progressCards3D();
+      progressCardHover();
       progressFog();
       animateReveals();
       parallaxAnimations();

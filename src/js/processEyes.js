@@ -12,8 +12,9 @@ import { drawEye } from './eyeRender.js';
 //  · EMOCIONES: el gesto vive en las TAPAS. Cada estado fija rotación (°) y
 //    cobertura (%) del párpado superior e inferior, como un rig de párpados.
 //    Los cambios son secos (resorte casi críticamente amortiguado, ~180 ms);
-//  · disparadores reactivos (scroll brusco, puntero quieto, inactividad) y un
-//    ciclo de emociones mientras el título está fijo;
+//  · disparadores reactivos (avance de cards) y un ciclo de emociones mientras
+//    el título está fijo. El vocabulario del proceso es acecho y escaneo: la
+//    pícara, el enojo y el sueño no participan;
 //  · MIRADA: sacádicos secos entre objetivos (cartas) y persecución suave con
 //    el scroll. Sin flotación: el globo no se mueve, sólo párpados.
 // Forma: almendra asimétrica (cat-eye). Las tapas no se pintan: borran el rojo
@@ -38,26 +39,19 @@ const DRIFT_AMP = 0.02; // microderiva continua de la fijación
 const HIT_EVERY = 6; // frames entre hit-tests del puntero/carta centrada
 const REFOCUS_MS = 500; // cada cuánto se re-enfoca la misma carta mientras se desplaza
 const LID_SETTLE = 0.18; // s: asentado de las tapas (seco, zeta 1)
-const TREMOR_RATE = 5; // ritmo del ruido del temblor de enojo (no senoidal: sin aliasing)
-const TREMOR_AMP = 0.009; // amplitud del temblor (rad, ~0.5°): sutil
 
-// Disparadores reactivos
-const BRUSQUE_PX = 1500; // px/s promedio dentro de la ventana para considerar scroll brusco
-const BRUSQUE_WIN = 400; // ventana de medición (ms)
-const JUMP_PX = 400; // desplazamiento por frame que se considera salto, no gesto
-const ANGRY_MS = 2200; // cuánto dura el enojo tras el último brusco
+// Disparadores reactivos: sólo el escaneo mientras las cards se desplazan
 const SCAN_HOLD = 350; // ms sin avance de cards para dejar de escanear
 const SCAN_FIX = [600, 1200]; // fijación entre saltos del escaneo (ms)
-const PLAY_MS = 1500; // puntero quieto sobre una carta para la pícara (ms)
-const PLAY_HOLD = 300; // cuánto se mantiene la pícara tras soltar (ms)
-const STILL_PX = 24; // movimiento del puntero que cuenta como "no quieto"
-const SLEEP_AFTER = 6000; // inactividad para el sueño (ms)
 
 // Ciclo de emociones mientras el título está fijo
-const CYCLE = ['angry', 'playful', 'sleepy'];
+// Ciclo de emociones mientras el título está fijo (cortes entre acecho y
+// entrecerrado; pícara, enojo y sueño quedaron fuera del vocabulario)
+const CYCLE = ['scan', 'watch'];
 const CYCLE_GAP = [3000, 5000];
-// Mood por carta (Discovery, Clarify, Design, Create)
-const BEATS = ['watch', 'scan', 'playful', 'angry'];
+// Mood por carta (Discovery, Clarify, Design, Create): alternancia de acecho y
+// entrecerrado. La pícara y el enojo quedaron fuera del vocabulario del proceso.
+const BEATS = ['watch', 'scan', 'watch', 'scan'];
 // Umbral de cierre en que los ojos quedan cerrados (dispara eyesClosed). El cierre
 // lo maneja el tween del finale (progressCards3D), por eso el umbral es el final del tween.
 const CLOSE_AT = 0.999;
@@ -129,6 +123,7 @@ export const processEyes = () => {
   let lastOpacity = -1; // último opacity aplicado al canvas (evita writes por frame)
   let p = 0; // progreso horizontal de las cards (0→1)
   let lastP = 0;
+  let lastPMoveAt = -Infinity; // último avance de cards: gobierna el escaneo
   let pinP = 0; // 0→1 mientras el título está fijo
   let riseP = 0; // 0→1 mientras la sección sale y las cards entran
   let lastPinP = -1;
@@ -157,19 +152,11 @@ export const processEyes = () => {
   // Estado emocional
   let curState = 'watch';
   let watchUntil = Infinity;
-  let angryUntil = -Infinity;
-  let scrollLog = []; // {t, dy}: desplazamientos recientes para medir brusquedad
-  let lastScrollY = window.scrollY;
-  let lastPMoveAt = -Infinity;
-  let playUntil = -Infinity;
-  let anchorX = -1;
-  let anchorY = -1;
-  let anchorAt = performance.now();
-  let lastActivityAt = performance.now();
   let cycleState = null;
   let cycleAt = 0;
   let firstCycle = true;
   let wasClosed = false;
+  let lastActive = -1; // carta activa previa: dispara el parpadeo de corte
 
   // El derecho llega después y cada ojo tiene un sesgo mínimo de tapa: el par
   // no se siente como dos calcomanías espejadas. `s` es el gesto dibujado.
@@ -238,8 +225,13 @@ export const processEyes = () => {
   let lastCard = null;
   const hitCard = () => {
     if (mouse && px >= 0) {
-      const el = document.elementFromPoint(px, py);
-      return el?.closest?.('.progress__card') ?? null;
+      // elementFromPoint descarta las cards (viven detrás del plano de su
+      // contexto 3D); elementsFromPoint las incluye en orden de profundidad.
+      for (const el of document.elementsFromPoint(px, py)) {
+        const card = el.closest?.('.progress__card');
+        if (card) return card;
+      }
+      return null;
     }
     if (isCoarse) return cardItems()[progressState.active] ?? null;
     return null;
@@ -280,15 +272,12 @@ export const processEyes = () => {
   measure();
 
   // ─── Estado emocional: disparadores reactivos ───────────────────────
-  // Prioridad: enojo > escaneo > pícara > beat de carta > sueño > ciclo > acecho.
+  // Prioridad: escaneo > mood de carta > ciclo > acecho. La pícara, el enojo
+  // y el sueño quedaron fuera del vocabulario del proceso.
   let beatState = null;
-  let lastActive = -1;
   const pickState = (now, scanning) => {
-    if (now < angryUntil) return 'angry';
     if (scanning) return 'scan';
-    if (now < playUntil) return 'playful';
     if (beatState) return beatState;
-    if (now - lastActivityAt > SLEEP_AFTER) return 'sleepy';
     if (cycleState) return cycleState;
     return 'watch';
   };
@@ -309,16 +298,6 @@ export const processEyes = () => {
     if (dp > 1e-4) lastPMoveAt = now;
     const scanning = now - lastPMoveAt < SCAN_HOLD;
 
-    // Scroll brusco → enojo. Medido en ventana corta; saltos > JUMP_PX por frame
-    // (anclas, scrollTo) no cuentan como gesto.
-    const scrollDy = Math.abs(window.scrollY - lastScrollY);
-    lastScrollY = window.scrollY;
-    if (scrollDy > 0) lastActivityAt = now;
-    if (scrollDy > 0 && scrollDy < JUMP_PX) scrollLog.push({ t: now, dy: scrollDy });
-    while (scrollLog.length && now - scrollLog[0].t > BRUSQUE_WIN) scrollLog.shift();
-    const recentPx = scrollLog.reduce((a, e) => a + e.dy, 0);
-    if (recentPx / (BRUSQUE_WIN / 1000) > BRUSQUE_PX) angryUntil = now + ANGRY_MS;
-
     // Recorrido real del holder
     const hold = Math.max(1, holder.offsetHeight - titleSection.offsetHeight);
     const d = -holder.getBoundingClientRect().top;
@@ -334,7 +313,6 @@ export const processEyes = () => {
     if (!scanning && (dirtyHit || frameN % HIT_EVERY === 0)) {
       dirtyHit = false;
       const card = hitCard();
-      if (card && mouse && now - anchorAt > PLAY_MS) playUntil = now + PLAY_HOLD;
       if (card !== lastCard) {
         if (!card) {
           lastCard = null;
@@ -384,9 +362,9 @@ export const processEyes = () => {
     // Ciclo de emociones: sólo con el título fijo y la presentación ya resuelta
     if (!watching && pinP > OPEN_FROM + 0.1 && riseP < 0.05) {
       if (now >= cycleAt) {
-        // El primer corte emocional es intencional: el azar no puede devolver
-        // una cara amable inmediatamente después de la presentación.
-        cycleState = firstCycle ? 'angry' : CYCLE[Math.floor(Math.random() * CYCLE.length)];
+        // El primer corte emocional es intencional: entrecerrado tras la
+        // presentación, nunca al azar.
+        cycleState = firstCycle ? 'scan' : CYCLE[Math.floor(Math.random() * CYCLE.length)];
         firstCycle = false;
         cycleAt = now + rand(...CYCLE_GAP);
       }
@@ -398,7 +376,7 @@ export const processEyes = () => {
     // Estado activo y gestos de tapa. Al entrar las tapas van de 50% a la pose
     // del estado; el cuerpo no cambia de tamaño.
     // Beat por carta: al cambiar la carta en foco, parpadeo corto como corte de
-    // escena y mood del paso. Antes de las cards no hay beat (manda el ciclo).
+    // escena y mood del paso (acecho o entrecerrado, sin pícara ni enojo).
     if (progressState.p > 0.001) {
       const act = progressState.active;
       if (act !== lastActive) {
@@ -448,7 +426,12 @@ export const processEyes = () => {
       nextMicro = now + rand(...cfg.microGap);
     }
 
-    const gazeTarget = (1 - 2 * p) * smoothstep(0, 1, riseP);
+    // La persecución sigue el flujo de las cards (izquierda→derecha). Cuando la
+    // última carta se asienta, la mirada vuelve al frente: llegar a p≈1 con el
+    // recorrido completo forzaba una rotación de tapas que leía como tristeza
+    // (cantos internos arriba, externos caídos).
+    const chaseFade = 1 - smoothstep(0.78, 0.9, p);
+    const gazeTarget = (1 - 2 * p) * smoothstep(0, 1, riseP) * chaseFade;
     // Visible mientras haya apertura; con el finale completo (ojos cerrados)
     // deja de dibujarse, así el loop puede pausarse
     const alphaTarget = e > 0.001 && progressState.close < 0.999 ? 1 : 0;
@@ -540,13 +523,11 @@ export const processEyes = () => {
       const R = Math.min(W * 0.055, H * 0.085) * (1 + progressState.inhale + 0.06 * focus + beat);
       const cx = W / 2;
       const gap = R * 4.4;
-      // Temblor fino sólo en enojo
-      const tremorRot = noise(tSec * TREMOR_RATE, 3.7) * TREMOR_AMP * eyes[0].s.tremor;
       for (const eye of eyes) {
         drawEye(ctx, eye, eye.dir < 0 ? cx - gap / 2 : cx + gap / 2, eyeCy, R, {
           dx: -gazeX * R * 0.45, // ambos ojos se desplazan hacia el lado de la mirada
           shape: PROCESS_SHAPE,
-          upRotExtra: lookUpRot + tremorRot,
+          upRotExtra: lookUpRot,
           loRotExtra: lookLoRot,
         });
       }
@@ -579,20 +560,13 @@ export const processEyes = () => {
     if (e.detail.trigger === titleEl) buildTitleExit(e.detail.chars);
   });
 
-  // Puntero: hit-test inmediato; cuenta como actividad y como quietud
+  // Puntero: hit-test inmediato
   window.addEventListener(
     'pointermove',
     (e) => {
-      const now = performance.now();
       mouse = e.pointerType === 'mouse';
       px = e.clientX;
       py = e.clientY;
-      lastActivityAt = now;
-      if (Math.hypot(px - anchorX, py - anchorY) > STILL_PX) {
-        anchorX = px;
-        anchorY = py;
-        anchorAt = now;
-      }
       dirtyHit = true;
       start();
     },

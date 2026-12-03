@@ -169,11 +169,15 @@ export const initCursor = () => {
     // link del menú a otro re-apunta el aro al nuevo <li>.
     applySnap(next === 'nav' ? explicit : null);
     if (next !== state) applyState(next);
+    const behind = nodes.find((n) => !header?.contains(n));
+    // Sobre las cards del proceso el aro se esconde: el feedback ahí es el tilt
+    // de la carta, no el cursor de scroll. El cursor nativo sigue visible.
+    const onCard = !!behind?.closest('.progress__card');
     // El aro se esconde sobre el link activo (la bubble ya marca el estado), el
-    // back-to-top (botón magnético) y el CTA (su hover es el foco).
+    // back-to-top (botón magnético), el CTA (su hover es el foco) y las cards.
     el.classList.toggle(
       'cursor--hide',
-      !!target?.closest(HIDE_RING) || (next === 'nav' && explicit.classList.contains('active')),
+      onCard || !!target?.closest(HIDE_RING) || (next === 'nav' && explicit.classList.contains('active')),
     );
 
     // El estado lo decide el elemento de arriba (ahí viven los links del
@@ -182,10 +186,11 @@ export const initCursor = () => {
     // desaparecería. Mismo criterio que headerTheme. Sobre FOTOS, en cambio,
     // se queda la coral de marca: las imágenes del portafolio son oscuras y
     // el negro adaptativo se perdería adentro.
-    const behind = nodes.find((n) => !header?.contains(n));
     const onPhoto = !!behind?.closest('img');
     el.classList.toggle('cursor--invert', !onPhoto && !!behind?.closest(LIGHT_SECTIONS));
-    el.classList.toggle('cursor--on-card', !!behind?.closest('.progress__card'));
+    // Sobre las cards del proceso el tip "SCROLL" no aplica (el aro ya se
+    // esconde arriba): el gesto ahí es inclinar la carta.
+    el.classList.toggle('cursor--label', state === 'scroll' && !onCard);
   };
 
   const schedule = () => {

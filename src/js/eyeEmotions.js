@@ -44,8 +44,10 @@ export const EMOTIONS = {
     blinkMs: 150,
     blinkGap: [4200, 6800],
   },
-  // Escaneo: entrecerrado, sin gesto de tapa
-  scan: { ...NEUTRAL, up: { rot: 0, pos: 0.5 }, sac: [40, 70], blinkGap: [4000, 7000] },
+  // Escaneo: entrecerrado. El corte de la tapa inclina el canto externo hacia
+  // arriba (-8°): sin esa cuña, el corte horizontal a media altura deja ver la
+  // panza inferior de la almendra y el gesto se lee como tristeza.
+  scan: { ...NEUTRAL, up: { rot: -8, pos: 0.5 }, sac: [40, 70], blinkGap: [4000, 7000] },
   // Enojo: canto interno del párpado superior baja (-25° en referencia local)
   angry: {
     ...NEUTRAL,
