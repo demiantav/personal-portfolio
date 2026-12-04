@@ -10,6 +10,9 @@ const REDUCE = '(prefers-reduced-motion: reduce)';
 const COMPACT = 970;
 const STATIC_HEIGHT = 700;
 const PIN_VH = 1.55;
+// Punto del barrido en el que el coral ya cubre la zona del nav. Antes de esto
+// el humo negro manda y el nav va en blanco con sombra.
+const DARK_INTRO_REVEAL = 0.65;
 
 // Humo de frente: el negro del intro retrocede en bloque con el título y sólo
 // la franja de disolución tiene humo. La masa es un campo de densidad 2D en tres
@@ -506,6 +509,13 @@ export const skillsSmokeReveal = () => {
   });
 
   const pinned = true;
+  // La clase gobierna el tema del header: mientras el humo negro esté delante
+  // del coral, el nav vuelve a blanco con sombra (headerTheme.js). Se decide
+  // por `smoke.reveal` (el valor animado real), no por el progreso del pin: así
+  // el tema acompaña al humo también fuera del tramo activo y con el scrub.
+  const setDarkIntro = (on) => skills.classList.toggle('skills-intro-dark', on);
+  const syncDarkIntro = () => setDarkIntro(smoke.reveal < DARK_INTRO_REVEAL);
+  setDarkIntro(true);
   const timeline = gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: {
@@ -522,20 +532,26 @@ export const skillsSmokeReveal = () => {
       invalidateOnRefresh: true,
       onToggle: (self) => {
         if (smoke.lost) {
+          setDarkIntro(false);
           canvas.classList.remove('is-active');
           intro.classList.remove('is-active');
           skills.classList.remove('skills-scroll-ready');
           skills.classList.remove('skills-smoke-active');
           return;
         }
+        syncDarkIntro();
         canvas.classList.toggle('is-active', self.isActive);
         intro.classList.toggle('is-active', self.isActive);
         skills.classList.toggle('skills-smoke-active', self.isActive);
         if (self.isActive) smoke.startLoop();
       },
-      onRefresh: () => smoke.resize(),
+      onRefresh: () => {
+        smoke.resize();
+        syncDarkIntro();
+      },
       onLeave: () => {
         smoke.reveal = 1;
+        setDarkIntro(false);
         canvas.classList.remove('is-active');
         intro.classList.remove('is-active');
         skills.classList.remove('skills-smoke-active');
@@ -543,6 +559,7 @@ export const skillsSmokeReveal = () => {
       },
       onLeaveBack: () => {
         smoke.reveal = 0;
+        setDarkIntro(true);
         canvas.classList.remove('is-active');
         intro.classList.remove('is-active');
         skills.classList.remove('skills-smoke-active');
@@ -551,7 +568,11 @@ export const skillsSmokeReveal = () => {
     },
   });
 
-  timeline.to(smoke, { reveal: 1, duration: 1 }, 0);
+  timeline.to(smoke, {
+    reveal: 1,
+    duration: 1,
+    onUpdate: syncDarkIntro,
+  }, 0);
 
   if (hint) {
     timeline.to(hint, {
@@ -682,17 +703,6 @@ export const skillsSmokeReveal = () => {
     duration: 0.24,
     ease: 'power2.out',
   }, 0.74);
-
-  ScrollTrigger.create({
-    trigger: skills,
-    start: 'top 88%',
-    end: () => timeline.scrollTrigger.end + (pinned ? Math.round(window.innerHeight * 0.1) : 0),
-    onEnter: () => document.body.classList.add('skills-intro-active'),
-    onEnterBack: () => document.body.classList.add('skills-intro-active'),
-    onLeave: () => document.body.classList.remove('skills-intro-active'),
-    onLeaveBack: () => document.body.classList.remove('skills-intro-active'),
-    invalidateOnRefresh: true,
-  });
 
   if (pinned) return timeline.scrollTrigger;
   return null;

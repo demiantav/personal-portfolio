@@ -91,7 +91,13 @@ export const headerTheme = () => {
       if (lightEl) break;
     }
 
-    const surface = lightEl
+    // Mientras el humo oscuro de Skills cubre la sala, la sección sigue siendo
+    // clara pero lo que se ve detrás de la barra es negro: ahí el nav tiene que
+    // ir en blanco con sombra, no negro. La clase la pone skillsSmokeReveal.js.
+    const onSkills = !!lightEl?.classList.contains('main__skills-section');
+    const darkSkills = onSkills && lightEl.classList.contains('skills-intro-dark');
+
+    const surface = lightEl && !darkSkills
       ? lightEl.classList.contains('main__skills-section')
         ? 'skills'
         : 'about'
@@ -109,9 +115,11 @@ export const headerTheme = () => {
     if (desktop.matches && navList) {
       const nr = navList.getBoundingClientRect();
       const ny = nr.top + nr.height / 2;
-      const navOnMedia = [nr.left + 8, nr.left + nr.width / 2, nr.right - 8].some((x) =>
-        isMedia(behindAt(x, ny)),
-      );
+      const navOnMedia =
+        darkSkills ||
+        [nr.left + 8, nr.left + nr.width / 2, nr.right - 8].some((x) =>
+          isMedia(behindAt(x, ny)),
+        );
       header.classList.toggle('header--on-media', navOnMedia);
     } else {
       header.classList.remove('header--on-media');
@@ -119,9 +127,12 @@ export const headerTheme = () => {
 
     if (logo) {
       const lr = logo.getBoundingClientRect();
+      // En Skills el logo queda sobre el humo negro o sobre la foto negra de la
+      // sala: se mantiene siempre en su estado blanco con el punto coral, incluso
+      // cuando el nav ya pasó a negro sobre el coral.
       header.classList.toggle(
         'header--logo-on-media',
-        isMedia(behindAt(lr.left + lr.width / 2, cy)),
+        onSkills || isMedia(behindAt(lr.left + lr.width / 2, cy)),
       );
     }
   };

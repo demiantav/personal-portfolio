@@ -1164,13 +1164,6 @@ canvas {
   visibility: visible;
 }
 
-body.skills-intro-active header {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  translate: 0 40%;
-}
-
 .skills-room {
   position: relative;
   isolation: isolate;
@@ -2912,7 +2905,7 @@ html.project-modal-open {
 
   /* Mientras el overlay está abierto la barra tiene que quedar visible,
      incluso si venía oculta por dirección de scroll o por el footer.
-     Va al final para pisar body.skills-intro-active header y header--hidden. */
+     Va al final para pisar header--hidden. */
   html.menu-open header {
     opacity: 1;
     visibility: visible;
