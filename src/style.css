@@ -181,6 +181,22 @@ header {
     opacity 0.3s ease,
     visibility 0s linear 0s,
     translate 0.3s var(--bounce);
+
+  /* Fade nativo por dirección de scroll: `scrolled` recuerda el último gesto,
+     no la posición (bottom = bajando, top = subiendo). `scrollable: top` evita
+     que la barra quede oculta en el tope después de un salto (Home/End), donde
+     el estado `scrolled` no se actualiza. Es una mejora progresiva:
+     headerTheme.js sigue cubriendo mobile, el footer y los navegadores sin
+     scroll-state. El nombre `page` evita colisiones con otros contenedores. */
+  @container page scroll-state((scrolled: bottom) and (scrollable: top)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @container page scroll-state(scrolled: top) {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* Sólo opacity + visibility: transformar el header crearía un containing block
