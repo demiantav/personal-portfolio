@@ -4,16 +4,16 @@
 //  · TEMA: sobre About/Skills (fondos claros) el logo y los links pasan a
 //    negro. Si la barra cae sobre una foto, el nav vuelve al tema oscuro y
 //    suma una sombra para no perderse contra la imagen.
-//  · VISIBILIDAD: en mobile la barra se esconde al scrollear hacia abajo y
-//    vuelve al subir (así no tapa el texto). En todos los breakpoints se
-//    esconde cuando el footer empieza a revelarse, para no chocar con su
-//    contenido.
+//  · VISIBILIDAD: la barra se esconde al scrollear hacia abajo y vuelve al
+//    subir, en todos los breakpoints. También se esconde cuando el footer
+//    empieza a revelarse, para no chocar con su contenido. Con Lenis el scroll
+//    es programático y el `scroll-state` nativo no actualiza la dirección, así
+//    que la decisión vive acá.
 //
 // Hit-test con elementsFromPoint: maneja bien el overlap apilado About → Skills
 // sin sumar ScrollTriggers. La decisión se toma una vez por frame.
 const LIGHT_SECTIONS = '.main__about-me-section, .main__skills-section';
 const MEDIA = 'img, .main__project-trigger';
-const MOBILE = '(width < 970px)';
 const DESKTOP = '(width >= 970px)';
 const DIRECTION_DELTA = 8; // px de scroll para considerar un cambio de dirección
 const HIDE_AFTER = 120; // no escondemos la barra en el hero
@@ -24,7 +24,6 @@ export const headerTheme = () => {
   if (!header) return;
 
   const root = document.documentElement;
-  const mobile = window.matchMedia(MOBILE);
   const desktop = window.matchMedia(DESKTOP);
   const logo = header.querySelector('.header__container > .header__container-logo');
   const nav = header.querySelector('.header__nav-menu');
@@ -64,7 +63,7 @@ export const headerTheme = () => {
     // no queremos que se esconda inmediatamente por el último gesto de scroll.
     if (menuOpen) direction = -1;
 
-    if (!menuOpen && !focusInHeader && mobile.matches) {
+    if (!menuOpen && !focusInHeader) {
       const delta = y - lastY;
       if (Math.abs(delta) > DIRECTION_DELTA) direction = delta > 0 ? 1 : -1;
       if (y <= HIDE_AFTER) direction = -1;
@@ -164,7 +163,6 @@ export const headerTheme = () => {
   window.addEventListener('vt-done', schedule);
   document.addEventListener('focusin', schedule);
   document.addEventListener('focusout', schedule);
-  mobile.addEventListener('change', schedule);
   desktop.addEventListener('change', schedule);
   document.fonts?.ready.then(schedule);
 
