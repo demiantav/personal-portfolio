@@ -54,12 +54,15 @@ export const animateReveals = () => {
     });
     gsap.set(img, { scale: 1.35 });
 
-    gsap
+    const reveal = gsap
       .timeline({
         scrollTrigger: {
           trigger: frame,
           start: 'top 55%',
-          toggleActions: 'play none none reverse',
+          // El play sigue siendo one-shot. El reverse vive en un trigger
+          // aparte, cuando la imagen ya salió por abajo del viewport: así el
+          // gesto se conserva pero el contenido no desaparece mientras se ve.
+          toggleActions: 'play none none none',
           invalidateOnRefresh: true,
         },
         defaults: { ease: 'power3.out' },
@@ -68,6 +71,13 @@ export const animateReveals = () => {
       .to(frame, { x: 0, duration: 1.2 }, 0)
       .to(frame, { scale: 0.9, duration: 1.4, ease: 'power2.inOut' }, 0)
       .to(img, { scale: 1, duration: 1.4 }, 0);
+
+    ScrollTrigger.create({
+      trigger: frame,
+      start: 'top bottom',
+      invalidateOnRefresh: true,
+      onLeaveBack: () => reveal.reverse(),
+    });
   });
 
   // ─── Project Cards ────────────────────────────────────────────────

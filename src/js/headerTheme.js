@@ -31,6 +31,7 @@ export const headerTheme = () => {
   const navList = nav?.querySelector('ul');
 
   let raf = 0;
+  let settleTimer = 0;
   let lastY = window.scrollY;
   let direction = 0;
   let hidden = header.classList.contains('header--hidden');
@@ -141,9 +142,22 @@ export const headerTheme = () => {
     if (!raf) raf = requestAnimationFrame(update);
   };
 
+  // El scrub sigue moviendo las capas después del último evento de scroll
+  // (Skills cambia skills-intro-dark, Progress cambia is-revealed). Sin esta
+  // segunda medición el tema queda congelado en el frame donde frenó el dedo:
+  // al subir desde Progress, el nav podía quedar negro sobre el humo negro.
+  const scheduleSettled = () => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(schedule, 500);
+  };
+  const onScroll = () => {
+    schedule();
+    scheduleSettled();
+  };
+
   schedule();
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('scrollend', schedule, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scrollend', onScroll, { passive: true });
   window.addEventListener('resize', schedule);
   window.addEventListener('load', schedule);
   window.addEventListener('pageshow', schedule);
@@ -164,4 +178,16 @@ export const headerTheme = () => {
     attributes: true,
     attributeFilter: ['class'],
   });
+
+  // Scrub-driven surfaces: el tema no puede depender sólo de eventos de
+  // scroll porque estas clases cambian mientras la escena se asienta.
+  const skills = document.querySelector('.main__skills-section');
+  const progressTitle = document.querySelector('.progress-title-section');
+  const surfaceObserver = new MutationObserver(schedule);
+  if (skills) {
+    surfaceObserver.observe(skills, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (progressTitle) {
+    surfaceObserver.observe(progressTitle, { attributes: true, attributeFilter: ['class'] });
+  }
 };

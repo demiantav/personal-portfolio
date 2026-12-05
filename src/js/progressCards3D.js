@@ -178,8 +178,17 @@ export const progressCards3D = () => {
   let shutWanted = false;
   let anchored = false;
   let absorbFrom = CENTER_END;
+  let finaleForced = false;
 
   const paint = (v) => {
+    // Estado forzado (llegada al fondo): reafirmamos la pose final en cada
+    // frame. Sin esto, una variación mínima de state.v durante el pin podía
+    // invertir el anillo y liberar el footer antes de tiempo.
+    if (finaleForced) {
+      ringTween.progress(1);
+      shutTween.progress(1);
+      revealTween.progress(1);
+    }
     const c = profile();
     const cardsVh = c.stepVh * N;
     const cardsFrac = cardsVh / (cardsVh + ABSORB_VH);
@@ -189,7 +198,10 @@ export const progressCards3D = () => {
     const slots = flightSlots(c);
     const g = p * ((N - 1) + slots);
 
-    const wantRing = f >= CENTER_END;
+    // Mientras el final está forzado (llegada al fondo), paint() no puede
+    // revertir párpados ni anillo por variaciones mínimas de state.v: eso
+    // producía el parpadeo eyesClosed/eyesOpened en el pie.
+    const wantRing = finaleForced || f >= CENTER_END;
     if (wantRing !== ringWanted) {
       ringWanted = wantRing;
       if (wantRing) ringTween.play();
@@ -204,7 +216,7 @@ export const progressCards3D = () => {
       absorbFrom = CENTER_END;
     }
     const absorb = ringDone ? clamp01((f - absorbFrom) / (ABSORB_END - absorbFrom)) : 0;
-    const wantShut = absorb >= 0.999;
+    const wantShut = finaleForced || absorb >= 0.999;
     if (wantShut !== shutWanted) {
       shutWanted = wantShut;
       if (wantShut) shutTween.play();
@@ -278,8 +290,15 @@ export const progressCards3D = () => {
   // ticker deja de pintar antes de que el aro revele el pie. footer-reveal.js
   // avisa cuando toca el fondo y acá cerramos la secuencia a mano; al salir se
   // revierte y el scroll vuelve a mandar.
+  const sceneOnScreen = () => {
+    const r = sec.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight;
+  };
+
   const settleFinale = (on) => {
     if (on) {
+      if (finaleForced) return;
+      finaleForced = true;
       state.v = 1;
       ringWanted = true;
       shutWanted = true;
@@ -291,6 +310,20 @@ export const progressCards3D = () => {
       return;
     }
 
+    if (!finaleForced) return;
+    finaleForced = false;
+
+    // Si el finale sigue en pantalla, el pie se oculta con una reversión
+    // suave del aro. No rebobinamos párpados ni anillo: paint() ya los está
+    // revirtiendo por scroll y un reset duro acá reabría el final.
+    if (sceneOnScreen()) {
+      revealTween.reverse();
+      ringWanted = null;
+      shutWanted = null;
+      return;
+    }
+
+    // Salto lejos de la escena (Home, ancla, scrollbar): el reset es invisible.
     ringWanted = false;
     shutWanted = false;
     revealTween.progress(0);

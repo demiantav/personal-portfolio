@@ -179,12 +179,20 @@ export const footerReveal = () => {
   const nearBottom = () =>
     window.scrollY > 0 &&
     window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-  // Mientras el pie siga siendo la capa visible (última altura de footer),
-  // mantenemos el estado forzado. Recién al salir de esa zona se libera.
-  const atFooter = () => {
-    if (window.scrollY <= 0) return false;
-    const distance = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-    return distance <= footer.offsetHeight + 24;
+  // Mientras la escena del finale siga en pantalla y el humo todavía esté
+  // absorbido, el estado forzado se mantiene. Si se suelta antes, paint()
+  // vuelve a cerrar los ojos y reabre el pie con la escena visible: el famoso
+  // replay del finale. Al salir de verdad (o saltar lejos), se libera.
+  const progressOnScreen = () => {
+    const r = progress.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight;
+  };
+
+  const releaseForced = () => {
+    if (!forced) return;
+    forced = false;
+    lastReveal = -1;
+    window.dispatchEvent(new Event('footer-release-reveal'));
   };
 
   const forceSettle = () => {
@@ -204,19 +212,8 @@ export const footerReveal = () => {
       if (!forced) forceSettle();
       return;
     }
-    if (forced && !atFooter()) {
-      forced = false;
-      // Devolvemos el pie a su estado oculto: el velo vuelve a taparlo y, al
-      // re-entrar, la secuencia del aro arranca desde cero en vez de mostrar
-      // textos ya revelados detrás del agujero.
-      groups.forEach((g) => {
-        g.on = false;
-        g.tl.progress(0);
-      });
-      setMasks(false);
-      lastReveal = -1;
-      settled = false;
-      window.dispatchEvent(new Event('footer-release-reveal'));
+    if (forced && (!progressOnScreen() || progressState.absorb < 0.99)) {
+      releaseForced();
     }
   };
 
@@ -227,7 +224,16 @@ export const footerReveal = () => {
   // El radio del agujero (r · revealMax) decide cuándo cada elemento arranca o se
   // revierte. Al completarse el aro, las máscaras se liberan.
   gsap.ticker.add(() => {
-    if (forced) return;
+    // El estado se recalcula aunque esté forzado: el scroll puede moverse
+    // varios viewports en un frame y no siempre hay un evento posterior que
+    // vuelva a llamar a syncBottom().
+    if (forced) {
+      // En el fondo exacto la sección de progreso ya salió del viewport, pero
+      // el pie debe seguir forzado: es la ventana de 100vh del runway.
+      if (nearBottom()) return;
+      if (!progressOnScreen() || progressState.absorb < 0.99) releaseForced();
+      return;
+    }
     const r = progressState.reveal;
     if (r === lastReveal) return;
     lastReveal = r;
