@@ -809,6 +809,7 @@ canvas {
   scale: 0.5;
   opacity: 0;
   width: var(--fluid-150-250);
+  height: auto;
   rotate: -5deg;
   animation: appear forwards;
   animation-timeline: view();

@@ -10,14 +10,14 @@
 
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Baumans&family=IBM+Plex+Mono:wght@400;500&family=Amaranth:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Baumans&display=swap"
       media="print"
       onload="this.media = 'all'"
     />
 
     <noscript>
       <link
-        href="https://fonts.googleapis.com/css2?family=Baumans&family=IBM+Plex+Mono:wght@400;500&family=Amaranth:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Baumans&display=swap"
         rel="stylesheet"
       />
     </noscript>
@@ -91,6 +91,18 @@
 
       .padding--inline {
         padding-inline: var(--fluid-16-120);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
       }
 
       body.no-scroll {
@@ -449,6 +461,14 @@
         }
       }
     </script>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N75FD56H"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+    </script>
   </head>
 
   <body>
@@ -588,6 +608,10 @@
             src="./src/images/me.avif"
             alt="Portrait of Demián Tavolaro"
             class="main__img-about"
+            width="520"
+            height="693"
+            loading="lazy"
+            decoding="async"
           />
         </div>
         <span class="main__about-text"
@@ -625,14 +649,26 @@
           <img
             src="./src/images/real3.avif"
             alt="Black-and-white view of a painted ceiling, chandeliers, and columns in a grand historic interior."
+            width="920"
+            height="1221"
+            loading="lazy"
+            decoding="async"
           />
           <img
             src="./src/images/real2.avif"
             alt="Black-and-white photograph of a marble monument with statues beneath an arch."
+            width="980"
+            height="1301"
+            loading="lazy"
+            decoding="async"
           />
           <img
             src="./src/images/real1.avif"
             alt="Black-and-white view looking up into an ornate domed hall with arched windows and decorative columns."
+            width="920"
+            height="1222"
+            loading="lazy"
+            decoding="async"
           />
         </div>
 
@@ -642,6 +678,7 @@
 
         <div class="main__projects">
           <div class="main__project-card">
+            <h3 class="sr-only">Personal Portfolio</h3>
             <button
               type="button"
               class="main__project-trigger"
@@ -649,7 +686,14 @@
               data-cursor="project"
               aria-haspopup="dialog"
             >
-              <img src="./src/images/portfolio.avif" alt="Personal Portfolio" />
+              <img
+                src="./src/images/portfolio.avif"
+                alt="Personal Portfolio"
+                width="1440"
+                height="1080"
+                loading="lazy"
+                decoding="async"
+              />
             </button>
             <div class="main__label">
               <span>Visual Identity</span>
@@ -663,6 +707,7 @@
           </div>
 
           <div class="main__project-card">
+            <h3 class="sr-only">Prode Copa América</h3>
             <button
               type="button"
               class="main__project-trigger"
@@ -670,7 +715,14 @@
               data-cursor="project"
               aria-haspopup="dialog"
             >
-              <img src="./src/images/prode.avif" alt="Prode Copa América" />
+              <img
+                src="./src/images/prode.avif"
+                alt="Prode Copa América"
+                width="711"
+                height="508"
+                loading="lazy"
+                decoding="async"
+              />
             </button>
             <div class="main__label">
               <span>Game UI</span>
@@ -685,6 +737,7 @@
           </div>
 
           <div class="main__project-card">
+            <h3 class="sr-only">Arcor Merchandisers</h3>
             <button
               type="button"
               class="main__project-trigger"
@@ -692,7 +745,14 @@
               data-cursor="project"
               aria-haspopup="dialog"
             >
-              <img src="./src/images/arcor.avif" alt="Arcor Merchandisers" />
+              <img
+                src="./src/images/arcor.avif"
+                alt="Arcor Merchandisers"
+                width="920"
+                height="680"
+                loading="lazy"
+                decoding="async"
+              />
             </button>
             <div class="main__label">
               <span>User-Centered Design</span>
@@ -819,10 +879,11 @@
 
           <img
             class="skills-photo"
-            src="./src/images/black.jpg"
+            src="./src/images/black.avif"
             alt=""
             width="920"
             height="1222"
+            loading="lazy"
             decoding="async"
           />
         </div>
@@ -857,11 +918,15 @@
                 <svg class="progress__card-back-sigil" viewBox="0 0 180 180" fill="none">
                   <circle cx="90" cy="90" r="64" />
                   <path class="progress__card-back-diamond" d="M90 18 162 90 90 162 18 90Z" />
-                  <path d="M42 90c16-22 32-32 48-32s32 10 48 32c-16 22-32 32-48 32S58 112 42 90Z" />
+                  <path
+                    d="M42 90c16-22 32-32 48-32s32 10 48 32c-16 22-32 32-48 32S58 112 42 90Z"
+                  />
                   <circle class="progress__card-back-pupil" cx="90" cy="90" r="12" />
                   <path d="M90 8v16M90 156v16M8 90h16M156 90h16" />
                 </svg>
-                <span class="progress__card-back-number progress__card-back-number--bottom">01</span>
+                <span class="progress__card-back-number progress__card-back-number--bottom"
+                  >01</span
+                >
               </div>
             </article>
 
@@ -882,11 +947,15 @@
                 <svg class="progress__card-back-sigil" viewBox="0 0 180 180" fill="none">
                   <circle cx="90" cy="90" r="64" />
                   <path class="progress__card-back-diamond" d="M90 18 162 90 90 162 18 90Z" />
-                  <path d="M42 90c16-22 32-32 48-32s32 10 48 32c-16 22-32 32-48 32S58 112 42 90Z" />
+                  <path
+                    d="M42 90c16-22 32-32 48-32s32 10 48 32c-16 22-32 32-48 32S58 112 42 90Z"
+                  />
                   <circle class="progress__card-back-pupil" cx="90" cy="90" r="12" />
                   <path d="M90 8v16M90 156v16M8 90h16M156 90h16" />
                 </svg>
-                <span class="progress__card-back-number progress__card-back-number--bottom">02</span>
+                <span class="progress__card-back-number progress__card-back-number--bottom"
+                  >02</span
+                >
               </div>
             </article>
 
@@ -907,11 +976,15 @@
                 <svg class="progress__card-back-sigil" viewBox="0 0 180 180" fill="none">
                   <circle cx="90" cy="90" r="64" />
                   <path class="progress__card-back-diamond" d="M90 18 162 90 90 162 18 90Z" />
-                  <path d="M42 90c16-22 32-32 48-32s32 10 48 32c-16 22-32 32-48 32S58 112 42 90Z" />
+                  <path
+                    d="M42 90c16-22 32-32 48-32s32 10 48 32c-16 22-32 32-48 32S58 112 42 90Z"
+                  />
                   <circle class="progress__card-back-pupil" cx="90" cy="90" r="12" />
                   <path d="M90 8v16M90 156v16M8 90h16M156 90h16" />
                 </svg>
-                <span class="progress__card-back-number progress__card-back-number--bottom">03</span>
+                <span class="progress__card-back-number progress__card-back-number--bottom"
+                  >03</span
+                >
               </div>
             </article>
 
@@ -932,11 +1005,15 @@
                 <svg class="progress__card-back-sigil" viewBox="0 0 180 180" fill="none">
                   <circle cx="90" cy="90" r="64" />
                   <path class="progress__card-back-diamond" d="M90 18 162 90 90 162 18 90Z" />
-                  <path d="M42 90c16-22 32-32 48-32s32 10 48 32c-16 22-32 32-48 32S58 112 42 90Z" />
+                  <path
+                    d="M42 90c16-22 32-32 48-32s32 10 48 32c-16 22-32 32-48 32S58 112 42 90Z"
+                  />
                   <circle class="progress__card-back-pupil" cx="90" cy="90" r="12" />
                   <path d="M90 8v16M90 156v16M8 90h16M156 90h16" />
                 </svg>
-                <span class="progress__card-back-number progress__card-back-number--bottom">04</span>
+                <span class="progress__card-back-number progress__card-back-number--bottom"
+                  >04</span
+                >
               </div>
             </article>
           </div>
