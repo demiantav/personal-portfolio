@@ -126,6 +126,8 @@ export const processEyes = () => {
   let alpha = 0;
   let lastOpacity = -1; // último opacity aplicado al canvas (evita writes por frame)
   let lastClip = ''; // último clip aplicado al canvas
+  let lastScrollY = window.scrollY;
+  let goingUp = false; // persiste hasta el próximo gesto, aunque el scroll frene
   let p = 0; // progreso horizontal de las cards (0→1)
   let lastP = 0;
   let lastPMoveAt = -Infinity; // último avance de cards: gobierna el escaneo
@@ -298,6 +300,11 @@ export const processEyes = () => {
     lastT = t;
     const now = performance.now();
     const tSec = now / 1000;
+    const scrollYNow = window.scrollY;
+    if (Math.abs(scrollYNow - lastScrollY) > 0.5) {
+      goingUp = scrollYNow < lastScrollY;
+      lastScrollY = scrollYNow;
+    }
 
     p = progressState.p;
     const dp = Math.abs(p - lastP);
@@ -317,11 +324,20 @@ export const processEyes = () => {
     // es fixed, así que lo recortamos a la banda visible de esa escena: al
     // subir rápido por Skills no puede quedar flotando por encima del resto.
     const cardsRect = progressSection?.getBoundingClientRect();
-    const stageTop = Math.min(holderRect.top, cardsRect ? cardsRect.top : holderRect.top);
-    const stageBottom = Math.max(
-      holderRect.bottom,
-      cardsRect ? cardsRect.bottom : holderRect.bottom,
-    );
+    // Al subir, el título vuelve antes de que el canvas termine su fade. Ahí
+    // los ojos ya no pertenecen a la escena: recortamos a las cards (o a nada
+    // si todavía no entraron) en vez de dejarlos encima del titular.
+    const cardsOnly = goingUp && pinP < OPEN_FROM;
+    const stageTop = cardsOnly
+      ? cardsRect
+        ? cardsRect.top
+        : holderRect.top
+      : Math.min(holderRect.top, cardsRect ? cardsRect.top : holderRect.top);
+    const stageBottom = cardsOnly
+      ? cardsRect
+        ? cardsRect.bottom
+        : holderRect.bottom
+      : Math.max(holderRect.bottom, cardsRect ? cardsRect.bottom : holderRect.bottom);
     const visibleTop = clamp(stageTop, 0, H);
     const visibleBottom = clamp(stageBottom, 0, H);
     const stageVisible = visibleBottom - visibleTop > 2;
@@ -486,8 +502,12 @@ export const processEyes = () => {
     const gazeTarget = (1 - 2 * p) * smoothstep(0, 1, riseP) * chaseFade;
     // Visible mientras haya apertura; con el finale completo (ojos cerrados)
     // deja de dibujarse, así el loop puede pausarse
+    // Los ojos sólo existen con el título fuera de escena. Si el titular vuelve
+    // (pinP < OPEN_FROM), el fade no espera al bloom: se apagan ya.
     const alphaTarget =
-      stageVisible && e > 0.001 && progressState.close < 0.999 ? 1 : 0;
+      stageVisible && pinP > OPEN_FROM + 0.01 && e > 0.001 && progressState.close < 0.999
+        ? 1
+        : 0;
     const anchorY = titleSection.offsetHeight / 2;
     // Tras el pin suben a EYE_TOP; al acercarse el primer frente hacen una
     // segunda subida hasta EYE_READ_TOP. El finale todavía puede centrarlos.
