@@ -6,6 +6,10 @@ import { heroSporesFx } from './heroSpores.js';
 
 gsap.registerPlugin(SplitText, ScrollTrigger);
 
+// Misma política que reveal-animations: en un fling, las entradas de texto
+// one-shot se completan al salir del trigger y no se pisan entre secciones.
+const REVEAL_GUARD = { fastScrollEnd: true, preventOverlaps: 'portfolio-reveals' };
+
 export const heroFx = new HeroSmoke({
   dom: document.getElementById('webgl'),
 });
@@ -412,6 +416,7 @@ const animateSectionHeader = (trigger, opts = {}) => {
           trigger,
           start: 'top 80%',
           toggleActions: 'play none none none', // una sola vez
+          ...REVEAL_GUARD,
         },
       });
       tl.from(
@@ -468,6 +473,7 @@ export const animateSectionText = () => {
         scrollTrigger: {
           trigger: '.main__title',
           start: 'top 90%',
+          ...REVEAL_GUARD,
         },
       });
       // al re-splittear, matar tween Y su ScrollTrigger (evita huérfanos)
@@ -496,6 +502,7 @@ export const animateSectionText = () => {
         scrollTrigger: {
           trigger: '.main__about-text',
           start: 'top 90%',
+          ...REVEAL_GUARD,
         },
       });
 
@@ -513,6 +520,7 @@ export const animateSectionText = () => {
         scrollTrigger: {
           trigger: '.main__emoji',
           start: 'top 90%',
+          ...REVEAL_GUARD,
         },
       });
 
@@ -552,6 +560,7 @@ export const animateSectionText = () => {
         scrollTrigger: {
           trigger: '.main__about-me-secundary',
           start: 'top 90%',
+          ...REVEAL_GUARD,
         },
       });
       return () => {

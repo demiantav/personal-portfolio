@@ -4,6 +4,11 @@ import SplitText from 'gsap/SplitText';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
+// Un fling no debe dejar reveals one-shot a medio entrar ni superponer dos
+// entradas. fastScrollEnd fuerza el final al salir del trigger a >2500 px/s;
+// preventOverlaps cierra las entradas anteriores cuando arranca la siguiente.
+const REVEAL_GUARD = { fastScrollEnd: true, preventOverlaps: 'portfolio-reveals' };
+
 export const animateReveals = () => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -26,6 +31,7 @@ export const animateReveals = () => {
           // una sola vez: dibujadas, quedan dibujadas
           toggleActions: 'play none none none',
           invalidateOnRefresh: true,
+          ...REVEAL_GUARD,
         },
       });
     });
@@ -64,6 +70,7 @@ export const animateReveals = () => {
           // gesto se conserva pero el contenido no desaparece mientras se ve.
           toggleActions: 'play none none none',
           invalidateOnRefresh: true,
+          ...REVEAL_GUARD,
         },
         defaults: { ease: 'power3.out' },
       })
@@ -103,6 +110,7 @@ export const animateReveals = () => {
           trigger: card,
           start: 'top 85%',
           toggleActions: 'play none none none',
+          ...REVEAL_GUARD,
         },
         defaults: { ease: 'power3.out' },
       })
@@ -123,6 +131,7 @@ export const animateReveals = () => {
           trigger: tagContainer,
           start: 'top 90%',
           toggleActions: 'play none none none',
+          ...REVEAL_GUARD,
         },
       });
 
@@ -145,6 +154,7 @@ export const animateReveals = () => {
                 trigger: tagContainer,
                 start: 'top 90%',
                 toggleActions: 'play none none none',
+                ...REVEAL_GUARD,
               },
             });
             return () => {
@@ -174,6 +184,7 @@ export const animateReveals = () => {
               trigger: paragraph,
               start: 'top 90%',
               toggleActions: 'play none none none',
+              ...REVEAL_GUARD,
             },
           });
           return () => {
