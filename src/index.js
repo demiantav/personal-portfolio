@@ -19,6 +19,7 @@ import { initFooterTitleMagnet } from './js/footerTitleMagnet.js';
 import { initProjectDialog } from './js/projectDialog.js';
 import { magneticBackToTop } from './js/magnetic-button.js';
 import { footerNavRoll } from './js/footerNavRoll.js';
+import { initSmoothScroll, startSmoothScroll } from './js/smoothScroll.js';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 
 history.scrollRestoration = 'manual';
@@ -56,6 +57,9 @@ window.addEventListener('load', () => refreshTriggers());
 document.fonts?.ready.then(() => refreshTriggers());
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Lenis se crea ANTES del bloqueo del preloader: mide el documento real y
+  // queda detenido hasta que la intro libera el scroll.
+  initSmoothScroll();
   pageLoad({
     // Los triggers se crean recién cuando el preloader termina: layout final,
     // scroll en 0. Si se crean antes (documento colapsado por no-scroll),
@@ -84,6 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initProjectDialog();
   // recién terminada la intro: antes el cursor nativo sigue siendo el ref
   whenIntroDone(() => {
+    startSmoothScroll();
     initCursor();
     initHeroSubtitleEyes();
   });

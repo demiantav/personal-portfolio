@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import SplitText from 'gsap/SplitText';
 import { projects } from '../data/projects.js';
+import { startSmoothScroll, stopSmoothScroll } from './smoothScroll.js';
 
 gsap.registerPlugin(SplitText);
 
@@ -127,8 +128,11 @@ export const initProjectDialog = () => {
       .to(divider, { scaleX: 0, duration: 0.3, ease: 'expo.in' }, 0);
   };
 
-  const lockScroll = (on) =>
+  const lockScroll = (on) => {
     document.documentElement.classList.toggle('project-modal-open', on);
+    if (on) stopSmoothScroll();
+    else startSmoothScroll();
+  };
   const setInert = (on) => main && main.toggleAttribute('inert', on);
 
   const focusables = () =>

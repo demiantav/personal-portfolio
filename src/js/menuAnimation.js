@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import SplitText from 'gsap/SplitText';
 import { buildRoll } from './roll.js';
+import { startSmoothScroll, stopSmoothScroll } from './smoothScroll.js';
 
 gsap.registerPlugin(SplitText);
 
@@ -88,7 +89,11 @@ const applyRoll = () => {
   });
 };
 
-const lockScroll = (on) => document.documentElement.classList.toggle('menu-open', on);
+const lockScroll = (on) => {
+  document.documentElement.classList.toggle('menu-open', on);
+  if (on) stopSmoothScroll();
+  else startSmoothScroll();
+};
 
 const setHidden = () => {
   gsap.set($logoImg, { yPercent: 250 }); // supera la altura del contenedor (close)

@@ -29,18 +29,6 @@ export const footerReveal = () => {
   // de triggers (el alto del pie cambia con breakpoints/orientación)
   ScrollTrigger.addEventListener('refreshInit', syncRunway);
 
-  // El anchor #contact apunta a un elemento fixed (sin posición de scroll):
-  // llevar al usuario al final del documento directamente
-  document.querySelectorAll('a[href="#contact"]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      e.preventDefault();
-      window.scrollTo({
-        top: document.documentElement.scrollHeight - window.innerHeight,
-        behavior: 'smooth',
-      });
-    });
-  });
-
   // ─── Coreografía de entrada ─────────────────────────────────────────
   const wrapper = footer.querySelector('.main__contact-section-wrapper');
   const header = footer.querySelector('.main__contact-header');
