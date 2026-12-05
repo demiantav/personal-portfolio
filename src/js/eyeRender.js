@@ -5,8 +5,18 @@ import { TILT } from './eyeEmotions.js';
 // ojos rojos. El cuerpo es fijo: sólo se dibujan las tapas encima, recortadas
 // al ojo. Tapas transparentes: el párpado cerrado deja ver el humo de fondo.
 // El color es opcional para que el hero pueda encender la almendra desde el
-// coral sin tocar el rojo puro del finale.
-const EYE_RED = '#ff0000';
+// coral sin tocar el rojo del finale. El ojo de Progress usa el mismo token
+// que el título, las líneas y el CTA (--red-color), no un rojo aparte.
+const FALLBACK_RED = '#ff0642';
+let cachedRed = '';
+
+const signalRed = () => {
+  if (cachedRed) return cachedRed;
+  cachedRed =
+    getComputedStyle(document.documentElement).getPropertyValue('--red-color').trim() ||
+    FALLBACK_RED;
+  return cachedRed;
+};
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -46,7 +56,7 @@ const almond = (ctx, rx, ry, shape) => {
 // Las tapas recorren la altura propia de cada variante: pos 0 = retirada,
 // 0.5 = centro, 1 = cubre todo. Rotación positiva = canto interno (x<0 local)
 // sube. La inferior sube con pos y `bow` curva su borde hacia arriba.
-export const drawEye = (ctx, eye, cx, cy, R, look = {}, color = EYE_RED) => {
+export const drawEye = (ctx, eye, cx, cy, R, look = {}, color = signalRed()) => {
   const rx = R * 1.9;
   const ry = R * 0.82;
   const s = eye.s;
