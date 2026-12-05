@@ -24,6 +24,9 @@ const REDUCE = '(prefers-reduced-motion: reduce)';
 const COARSE = '(hover: none)';
 const EYE_TOP = 0.3; // reposo de los ojos tras el pin y durante el primer dorso
 const EYE_READ_TOP = 0.2; // los ojos ceden espacio cuando el frente comienza a revelarse
+const EXIT_FROM = 0.16; // progreso del pin donde arranca la salida del título
+const EXIT_TO = 0.55; // y donde termina (antes de que abran los ojos)
+const EXIT_LERP = 12; // suavizado del follower (mayor = más rápido)
 const OPEN_FROM = 0.6; // progreso del pin en que empiezan a entrar (título ya salió)
 const OPEN_TO = 1; // y en que terminan de abrir
 const BLOOM_SEC = 1; // s: duración fija de la apertura (no scrubbeada al scroll)
@@ -105,8 +108,8 @@ export const processEyes = () => {
   const holder = document.querySelector('.progress-reveal');
   if (!titleSection || !holder) return;
   const titleEl = titleSection.querySelector('.section-title__progress');
-  const titleBlock = titleSection.querySelector('.section-title');
   const lines = titleSection.querySelectorAll('.section-title__line');
+  const hint = titleSection.querySelector('.progress-title__hint');
   const isCoarse = window.matchMedia(COARSE).matches;
 
   const canvas = document.createElement('canvas');
@@ -126,7 +129,10 @@ export const processEyes = () => {
   let lastPMoveAt = -Infinity; // último avance de cards: gobierna el escaneo
   let pinP = 0; // 0→1 mientras el título está fijo
   let riseP = 0; // 0→1 mientras la sección sale y las cards entran
-  let lastPinP = -1;
+  let exitP = 0; // salida suavizada del título: 0→1
+  let lastExitP = 0;
+  let entryReady = false; // la entrada terminó (o no hay entrada pendiente)
+  let entryForced = false; // la salida apuró la entrada por scroll rápido
   let lastT = 0;
   let raf = 0;
   let running = false;
@@ -304,10 +310,39 @@ export const processEyes = () => {
     pinP = clamp(d / hold, 0, 1);
     riseP = clamp((d - hold) / H, 0, 1);
 
-    if (titleExit && pinP !== lastPinP) {
-      titleExit.progress(clamp(pinP / 0.6, 0, 1));
-      lastPinP = pinP;
+    // La entrada manda hasta terminar. Si el scroll llega a la salida antes de
+    // que termine, se acelera (no se corta de golpe) y la salida espera: así el
+    // título nunca "aparece solo" por un fling.
+    if (!entryReady) {
+      const entryTl = titleEl.__headerTween;
+      if (!entryTl) {
+        entryReady = true;
+      } else if (entryTl.progress() >= 1) {
+        entryTl.scrollTrigger?.kill();
+        entryTl.kill();
+        titleEl.__headerTween = null;
+        entryReady = true;
+      } else if (pinP > EXIT_FROM && !entryForced) {
+        entryForced = true;
+        entryTl.scrollTrigger?.kill();
+        entryTl.timeScale(5);
+        entryTl.play();
+      }
     }
+
+    const exitTarget = entryReady
+      ? clamp((pinP - EXIT_FROM) / (EXIT_TO - EXIT_FROM), 0, 1)
+      : 0;
+    exitP += (exitTarget - exitP) * (1 - Math.exp(-dt * EXIT_LERP));
+
+    // El timeline no se toca en 0 antes de que la entrada termine: recién se
+    // renderiza cuando la salida arranca (o cuando vuelve a 0 desde >0).
+    if (titleExit && (exitP > 0.0001 || lastExitP > 0.0001)) {
+      titleExit.progress(exitP);
+    }
+    lastExitP = exitP;
+
+    hint?.classList.toggle('is-hidden', pinP > 0.04 || riseP > 0);
 
     // Objetivo de mirada: carta bajo el puntero / centrada (táctil)
     if (!scanning && (dirtyHit || frameN % HIT_EVERY === 0)) {
@@ -391,7 +426,8 @@ export const processEyes = () => {
     const tgt = FLAT[curState];
     // Apertura temporal, no scrubbeada: bloom avanza en tiempo real hacia el
     // umbral del pin (una ráfaga de scroll no se come la rendija de entrada).
-    const bloomTarget = smoothstep(OPEN_FROM, OPEN_TO, pinP);
+    const bloomTarget =
+      smoothstep(OPEN_FROM, OPEN_TO, pinP) * smoothstep(0.98, 1, exitP);
     bloom += clamp((bloomTarget - bloom), -dt / BLOOM_SEC, dt / BLOOM_SEC);
     if (bloomTarget <= 0.001 && bloom <= 0.001) {
       watchUntil = Infinity;
@@ -510,7 +546,11 @@ export const processEyes = () => {
     // Sin nada visible se pausa el loop. Mientras la apertura siga en curso
     // (objetivo de bloom > 0 y bloom sin llegar a 1) el loop se mantiene.
     const entering = bloomTarget > 0.001 && bloom < 0.999;
-    const idle = !entering && alpha < 0.004;
+    // Mantener el loop hasta que la salida del título termine de asentarse o
+    // mientras se está apurando la entrada.
+    const exiting = Math.abs(exitTarget - exitP) > 0.001;
+    const waitingEntry = !entryReady && !!titleEl.__headerTween && pinP > EXIT_FROM;
+    const idle = !entering && !exiting && !waitingEntry && alpha < 0.004;
     if (idle) {
       running = false;
       return;
@@ -543,17 +583,35 @@ export const processEyes = () => {
     raf = requestAnimationFrame(render);
   };
 
-  // ─── Salida del título (mismo efecto de entrada, en reversa) ────────
+  // ─── Salida del título (scroll, sin fade) ───────────────────────────
+  // Misma ráfaga que la entrada, en reversa, mapeada al pin (EXIT_FROM→EXIT_TO)
+  // y suavizada por el follower. Las líneas se retraen y el viaje de las letras
+  // pasa el alto de la máscara para que no quede el filo de la "g".
   let titleExit = null;
   const buildTitleExit = (chars) => {
     if (!chars || !chars.length) return;
     titleExit?.kill();
-    const offsets = chars.map(() => (Math.random() < 0.5 ? -100 : 100));
+    const offsets = chars.map(() => (Math.random() < 0.5 ? -130 : 130));
     titleExit = gsap.timeline({ paused: true, defaults: { ease: 'power2.in' } });
-    titleExit.to(chars, { yPercent: (i) => offsets[i], stagger: { from: 'random', amount: 0.4 } }, 0);
-    titleExit.to(lines, { yPercent: -60 }, 0);
-    titleExit.to(titleBlock, { autoAlpha: 0 }, 0.15);
-    lastPinP = -1;
+    titleExit.fromTo(
+      chars,
+      { yPercent: 0 },
+      {
+        yPercent: (i) => offsets[i],
+        duration: 0.45,
+        stagger: { from: 'random', amount: 0.35 },
+        immediateRender: false,
+      },
+      0,
+    );
+    titleExit.fromTo(
+      lines,
+      { scaleX: 1 },
+      { scaleX: 0, duration: 0.35, immediateRender: false },
+      0,
+    );
+    // En un resize/re-split, el timeline nuevo arranca en el progreso actual.
+    if (exitP > 0.0001) titleExit.progress(exitP);
   };
   buildTitleExit(titleEl?.__headerChars);
   window.addEventListener('sectionHeaderSplit', (e) => {

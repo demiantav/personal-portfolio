@@ -764,13 +764,6 @@ canvas {
   }
 }
 
-@keyframes test {
-  to {
-    width: 5%;
-    opacity: 1;
-  }
-}
-
 .main__title-container {
   display: flex;
   flex-direction: column;
@@ -1078,13 +1071,21 @@ canvas {
   }
 
   .section-title__line {
-    width: 0%;
-    opacity: 0;
+    width: 5%;
     height: 2px;
+    opacity: 1;
     background-color: var(--bg-color);
-    animation: test forwards;
-    animation-timeline: view();
-    animation-range: entry 0% cover 45%;
+  }
+
+  /* Se abren desde el texto: la izquierda crece hacia la izquierda y la derecha
+     hacia la derecha. El scaleX lo maneja GSAP (entrada con el trigger del
+     título, salida mapeada al pin). */
+  .section-title__line--left {
+    transform-origin: right center;
+  }
+
+  .section-title__line--right {
+    transform-origin: left center;
   }
 }
 
@@ -1761,6 +1762,37 @@ canvas {
 
   .section-title__line {
     background-color: var(--red-color);
+  }
+}
+
+/* Aviso de scroll para touch / sin hover: en desktop lo reemplaza el cursor
+   custom (data-cursor="scroll" en la sección). Se apaga al primer gesto. */
+.progress-title__hint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: clamp(1.5rem, 6vh, 3.5rem);
+  text-align: center;
+  font-size: var(--step--1);
+  line-height: 1.2;
+  color: var(--red-color);
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.progress-title__hint.is-hidden {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .progress-title__hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-title__hint {
+    transition: none;
   }
 }
 

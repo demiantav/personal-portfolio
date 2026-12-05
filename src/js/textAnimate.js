@@ -405,23 +405,45 @@ const animateSectionHeader = (trigger, opts = {}) => {
           new CustomEvent('sectionHeaderSplit', { detail: { trigger: el, chars: self.chars } }),
         );
       }
-      const tween = gsap.from(self.chars, {
-        duration: opts.duration ?? 0.48,
-        yPercent: 'random([-100, 100])',
-        ease: 'back.out',
-        stagger: {
-          from: 'random',
-          amount: opts.stagger ?? 0.8,
-        },
+      // Las líneas que flanquean el título (si existen) entran con las letras.
+      const lines = el?.closest('.section-title')?.querySelectorAll('.section-title__line') ?? [];
+      const tl = gsap.timeline({
         scrollTrigger: {
           trigger,
           start: 'top 80%',
           toggleActions: 'play none none none', // una sola vez
         },
       });
+      tl.from(
+        self.chars,
+        {
+          duration: opts.duration ?? 0.48,
+          // ±130: el glifo despeja la máscara por completo (con ±100 quedaban
+          // filos de letras visibles antes de que arrancara la entrada).
+          yPercent: 'random([-130, 130])',
+          ease: 'back.out',
+          stagger: {
+            from: 'random',
+            amount: opts.stagger ?? 0.8,
+          },
+        },
+        0,
+      );
+      if (lines.length) {
+        tl.fromTo(
+          lines,
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.6, ease: 'power2.out' },
+          0,
+        );
+      }
+      // Expuesto para que processEyes pueda darlo por terminado si el pin
+      // arranca antes de que la entrada complete (scroll muy rápido).
+      if (el) el.__headerTween = tl;
       return () => {
-        tween.scrollTrigger?.kill();
-        tween.kill();
+        tl.scrollTrigger?.kill();
+        tl.kill();
+        if (el && el.__headerTween === tl) delete el.__headerTween;
       };
     },
   });
