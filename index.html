@@ -432,20 +432,20 @@
       <header>
         <div class="header__container flex--row padding--inline">
           <div class="header__container-logo">
-            <a href="#hero">
-              <img src="./src/images/demi..svg" class="header__logo-img" alt="logo-portfolio" />
+            <a href="#hero" aria-label="Demián Tavolaro — home">
+              <img src="./src/images/demi..svg" class="header__logo-img" alt="" />
             </a>
           </div>
 
           <nav
             class="header__nav-menu padding--inline"
             id="main-menu"
-            aria-label="Main"
+            aria-label="Main navigation"
             tabindex="-1"
           >
             <div class="header__container-logo">
-              <img src="./src/images/demi..svg" class="header__logo-img" alt="logo-portfolio" />
-              <button class="header__hamb" aria-label="close menu">
+              <img src="./src/images/demi..svg" class="header__logo-img" alt="" />
+              <button class="header__hamb" aria-label="Close menu">
                 <div class="header__container-hamb">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -498,12 +498,17 @@
             </div>
 
             <footer class="header__container-social-links">
-              <a href="https://github.com/demiantav" target="_blank" aria-label="GitHub"
+              <a
+                href="https://github.com/demiantav"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub"
                 ><img src="./src/images/github-mark.svg" alt=""
               /></a>
               <a
                 href="https://www.linkedin.com/in/demian-tavolaro/"
                 target="_blank"
+                rel="noopener noreferrer"
                 aria-label="LinkedIn"
               >
                 <svg
@@ -528,7 +533,7 @@
 
           <button
             class="header__hamb"
-            aria-label="open menu"
+            aria-label="Open menu"
             aria-expanded="false"
             aria-controls="main-menu"
           >
@@ -581,9 +586,18 @@
         </p>
 
         <div class="main__gallery">
-          <img src="./src/images/real3.avif" alt="" />
-          <img src="./src/images/real2.avif" alt="" />
-          <img src="./src/images/real1.avif" alt="" />
+          <img
+            src="./src/images/real3.avif"
+            alt="Black-and-white view of a painted ceiling, chandeliers, and columns in a grand historic interior."
+          />
+          <img
+            src="./src/images/real2.avif"
+            alt="Black-and-white photograph of a marble monument with statues beneath an arch."
+          />
+          <img
+            src="./src/images/real1.avif"
+            alt="Black-and-white view looking up into an ornate domed hall with arched windows and decorative columns."
+          />
         </div>
 
         <div class="main__line main__line--secondary"></div>
@@ -915,7 +929,7 @@
                     <li><a href="#skills">Skills</a></li>
                     <li><a href="#contact">Contact</a></li>
                   </ul>
-                  <a href="#hero" aria-label="back to top" class="back-to-top">
+                  <a href="#hero" aria-label="Back to top" class="back-to-top">
                     <svg
                       width="23"
                       height="35"
@@ -944,11 +958,19 @@
           <div class="contact-section__bottom-info">
             <p>© 2026 Demián Tavolaro</p>
             <nav>
-              <a href="https://www.linkedin.com/in/demian-tavolaro/" target="_blank"
-                ><img src="./src/images/LinkedIn_icon.svg" alt="linkedin icon"
+              <a
+                href="https://www.linkedin.com/in/demian-tavolaro/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                ><img src="./src/images/LinkedIn_icon.svg" alt=""
               /></a>
-              <a href="https://github.com/demiantav" target="_blank"
-                ><img src="./src/images/github-mark.svg" alt="github icon"
+              <a
+                href="https://github.com/demiantav"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub"
+                ><img src="./src/images/github-mark.svg" alt=""
               /></a>
             </nav>
           </div>
