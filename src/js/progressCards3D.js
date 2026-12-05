@@ -13,9 +13,12 @@ const COMPACT = '(max-width: 48rem)';
 const ABSORB_VH = 3;
 const CENTER_END = 0.15;
 const ABSORB_END = 0.9;
-const SHUT_S = 1.0;
 const RING_S = 1.6;
-const REVEAL_S = 1.6;
+// Ventana del finale scroll-linked: los párpados empiezan a cerrarse en
+// f = FINALE_FROM y el pie termina de aparecer al llegar al fondo. Sin timers:
+// subir revierte exactamente igual que bajar.
+const FINALE_FROM = 0.6;
+const FOOTER_REVEAL_FROM = 0.55;
 const ENTER_END = 0.16;
 const BACK_END = 0.53;
 const REVEAL_END = 0.76;
@@ -171,24 +174,13 @@ export const progressCards3D = () => {
 
   const ringTween = gsap.to({}, { duration: RING_S, ease: 'none', paused: true });
   let ringWanted = null;
-  const revealTween = gsap.to({}, { duration: REVEAL_S, ease: 'none', paused: true });
-  window.addEventListener('eyesClosed', () => revealTween.play());
-  window.addEventListener('eyesOpened', () => revealTween.reverse());
-  const shutTween = gsap.to({}, { duration: SHUT_S, ease: 'none', paused: true });
-  let shutWanted = false;
   let anchored = false;
   let absorbFrom = CENTER_END;
   let finaleForced = false;
+  let movement = null;
 
   const paint = (v) => {
-    // Estado forzado (llegada al fondo): reafirmamos la pose final en cada
-    // frame. Sin esto, una variación mínima de state.v durante el pin podía
-    // invertir el anillo y liberar el footer antes de tiempo.
-    if (finaleForced) {
-      ringTween.progress(1);
-      shutTween.progress(1);
-      revealTween.progress(1);
-    }
+    if (finaleForced) ringTween.progress(1);
     const c = profile();
     const cardsVh = c.stepVh * N;
     const cardsFrac = cardsVh / (cardsVh + ABSORB_VH);
@@ -198,9 +190,8 @@ export const progressCards3D = () => {
     const slots = flightSlots(c);
     const g = p * ((N - 1) + slots);
 
-    // Mientras el final está forzado (llegada al fondo), paint() no puede
-    // revertir párpados ni anillo por variaciones mínimas de state.v: eso
-    // producía el parpadeo eyesClosed/eyesOpened en el pie.
+    // El anillo de los ojos sigue siendo una apertura de tiempo; el pie no
+    // depende de él. Forzado en fondo, se mantiene abierto.
     const wantRing = finaleForced || f >= CENTER_END;
     if (wantRing !== ringWanted) {
       ringWanted = wantRing;
@@ -216,13 +207,21 @@ export const progressCards3D = () => {
       absorbFrom = CENTER_END;
     }
     const absorb = ringDone ? clamp01((f - absorbFrom) / (ABSORB_END - absorbFrom)) : 0;
-    const wantShut = finaleForced || absorb >= 0.999;
-    if (wantShut !== shutWanted) {
-      shutWanted = wantShut;
-      if (wantShut) shutTween.play();
-      else shutTween.reverse();
-    }
-    const close = shutTween.progress();
+    // El finale es una función del scroll, no del tiempo. Para el cierre usamos
+    // el menor entre el progreso scrubbeado y el real: al bajar manda el scrub
+    // (apertura cinematográfica), al subir manda el scroll (cierre inmediato,
+    // sin el lag de 0,65s que dejaba el pie visible sobre las cards).
+    const rawV = movement?.scrollTrigger?.progress;
+    const rawF =
+      rawV === undefined ? f : clamp01((rawV - cardsFrac) / (1 - cardsFrac));
+    const finaleF = Math.min(f, rawF);
+    const finaleT = finaleForced
+      ? 1
+      : ease(clamp01((finaleF - FINALE_FROM) / (1 - FINALE_FROM)));
+    const close = finaleT;
+    const reveal = ease(
+      clamp01((finaleT - FOOTER_REVEAL_FROM) / (1 - FOOTER_REVEAL_FROM)),
+    );
     const ring = ringTween.progress();
 
     progressState.p = p;
@@ -230,7 +229,7 @@ export const progressCards3D = () => {
     progressState.ring = ring;
     progressState.absorb = absorb;
     progressState.close = close;
-    progressState.reveal = revealTween.progress();
+    progressState.reveal = reveal;
     const inhaleUp = ease(clamp01(ring / 0.15));
     const inhaleDown = ease(clamp01((ring - 0.15) / 0.15));
     const drain = absorb * absorb;
@@ -272,7 +271,7 @@ export const progressCards3D = () => {
   };
 
   const state = { v: 0 };
-  const movement = gsap.to(state, {
+  movement = gsap.to(state, {
     v: 1,
     ease: 'none',
     scrollTrigger: {
@@ -301,10 +300,7 @@ export const progressCards3D = () => {
       finaleForced = true;
       state.v = 1;
       ringWanted = true;
-      shutWanted = true;
       ringTween.progress(1);
-      shutTween.progress(1);
-      revealTween.progress(1);
       paint(1);
       window.dispatchEvent(new Event('eyesClosed'));
       return;
@@ -313,21 +309,15 @@ export const progressCards3D = () => {
     if (!finaleForced) return;
     finaleForced = false;
 
-    // Si el finale sigue en pantalla, el pie se oculta con una reversión
-    // suave del aro. No rebobinamos párpados ni anillo: paint() ya los está
-    // revirtiendo por scroll y un reset duro acá reabría el final.
+    // Si la escena sigue en pantalla, el estado lo recalcula paint() a partir
+    // del scroll: al subir, párpados y pie se revierten con la misma curva.
     if (sceneOnScreen()) {
-      revealTween.reverse();
-      ringWanted = null;
-      shutWanted = null;
+      paint(state.v);
       return;
     }
 
     // Salto lejos de la escena (Home, ancla, scrollbar): el reset es invisible.
     ringWanted = false;
-    shutWanted = false;
-    revealTween.progress(0);
-    shutTween.progress(0);
     ringTween.progress(0);
     progressState.reveal = 0;
     progressState.close = 0;

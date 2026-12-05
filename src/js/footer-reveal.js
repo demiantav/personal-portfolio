@@ -178,15 +178,22 @@ export const footerReveal = () => {
   // de 0 podría parecer "fondo". Exigimos scroll real para forzar el estado.
   const nearBottom = () =>
     window.scrollY > 0 &&
-    window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-  // Mientras la escena del finale siga en pantalla y el humo todavía esté
-  // absorbido, el estado forzado se mantiene. Si se suelta antes, paint()
-  // vuelve a cerrar los ojos y reabre el pie con la escena visible: el famoso
-  // replay del finale. Al salir de verdad (o saltar lejos), se libera.
+    window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+  // El finale es scroll-linked: aro y pie valen lo que marca el scroll. El
+  // estado forzado sólo existe para aterrizajes de golpe (End, scrollbar,
+  // #contact). Se libera al salir del fondo o cuando la escena sale de
+  // pantalla; desde ahí manda paint() sin timers ni replay.
   const progressOnScreen = () => {
     const r = progress.getBoundingClientRect();
     return r.bottom > 0 && r.top < window.innerHeight;
   };
+
+  // Salir del fondo por más de 24px ya es intención de subir. No esperamos a
+  // que el aro baje: con el finale scroll-linked, paint() cierra el pie en el
+  // mismo frame en que el scroll se mueve.
+  const awayFromBottom = () =>
+    window.scrollY > 0 &&
+    window.scrollY < document.documentElement.scrollHeight - window.innerHeight - 24;
 
   const releaseForced = () => {
     if (!forced) return;
@@ -202,6 +209,10 @@ export const footerReveal = () => {
     window.dispatchEvent(new Event('footer-force-reveal'));
     groups.forEach((g) => {
       g.on = true;
+      // pause + reversed(false): si el grupo venía revirtiéndose, un simple
+      // progress(1) lo dejaba en modo reverse y se volvía a cerrar solo.
+      g.tl.pause();
+      g.tl.reversed(false);
       g.tl.progress(1);
     });
     setMasks(true);
@@ -212,7 +223,7 @@ export const footerReveal = () => {
       if (!forced) forceSettle();
       return;
     }
-    if (forced && (!progressOnScreen() || progressState.absorb < 0.99)) {
+    if (forced && (!progressOnScreen() || awayFromBottom())) {
       releaseForced();
     }
   };
@@ -231,7 +242,7 @@ export const footerReveal = () => {
       // En el fondo exacto la sección de progreso ya salió del viewport, pero
       // el pie debe seguir forzado: es la ventana de 100vh del runway.
       if (nearBottom()) return;
-      if (!progressOnScreen() || progressState.absorb < 0.99) releaseForced();
+      if (!progressOnScreen() || awayFromBottom()) releaseForced();
       return;
     }
     const r = progressState.reveal;
@@ -244,8 +255,12 @@ export const footerReveal = () => {
       const on = radius >= Math.hypot(g.cx - ox, g.cy - oy);
       if (on === g.on) return;
       g.on = on;
-      if (on) g.tl.play();
-      else g.tl.reverse();
+      if (on) {
+        g.tl.reversed(false);
+        g.tl.play();
+      } else {
+        g.tl.reverse();
+      }
     });
     if ((r >= 1) !== settled) {
       settled = r >= 1;
