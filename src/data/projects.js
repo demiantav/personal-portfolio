@@ -9,7 +9,7 @@ export const projects = [
     role: 'Design & Development',
     tags: ['Visual Identity', 'Interaction design', 'UI Development'],
     description:
-      'Crafted with patience and attention to every detail, using simple yet modern technologies, including the latest CSS techniques and GSAP animations. (Completar con el detalle del proyecto.)',
+      'Crafted with patience and attention to every detail, using simple yet modern technologies, including the latest CSS techniques and GSAP animations.',
     link: null,
   },
   {
@@ -19,7 +19,7 @@ export const projects = [
     role: 'Game UI & Development',
     tags: ['Game UI', 'Motion design', 'Web Development'],
     description:
-      'I built a web game for the Copa América that allowed users to predict match results. The platform handled automatic scoring and featured a real-time leaderboard. My main focus was delivering a playful, intuitive, and engaging user experience. (Completar con el detalle del proyecto.)',
+      'I built a web game for the Copa América that allowed users to predict match results. The platform handled automatic scoring and featured a real-time leaderboard. My main focus was delivering a playful, intuitive, and engaging user experience.',
     link: 'https://demiantav.github.io/prode-copa-america/',
   },
   {
@@ -29,7 +29,7 @@ export const projects = [
     role: 'User-Centered Design',
     tags: ['User-Centered Design', 'Operational Flows', 'Development'],
     description:
-      'A mobile app designed to support merchandisers in their daily tasks. It enables visit tracking, objective completion, and photo-based documentation to showcase before-and-after results. (Completar con el detalle del proyecto.)',
+      'A mobile app designed to support merchandisers in their daily tasks. It enables visit tracking, objective completion, and photo-based documentation to showcase before-and-after results.',
     link: 'https://demiantav.github.io/proyecto-arcor/',
   },
 ];
