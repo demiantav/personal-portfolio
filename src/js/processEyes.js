@@ -106,6 +106,7 @@ export const processEyes = () => {
   if (window.matchMedia(REDUCE).matches) return;
   const titleSection = document.querySelector('.progress-title-section');
   const holder = document.querySelector('.progress-reveal');
+  const progressSection = document.querySelector('.main__progress-section');
   if (!titleSection || !holder) return;
   const titleEl = titleSection.querySelector('.section-title__progress');
   const lines = titleSection.querySelectorAll('.section-title__line');
@@ -124,6 +125,7 @@ export const processEyes = () => {
   let H = 0;
   let alpha = 0;
   let lastOpacity = -1; // último opacity aplicado al canvas (evita writes por frame)
+  let lastClip = ''; // último clip aplicado al canvas
   let p = 0; // progreso horizontal de las cards (0→1)
   let lastP = 0;
   let lastPMoveAt = -Infinity; // último avance de cards: gobierna el escaneo
@@ -306,9 +308,23 @@ export const processEyes = () => {
 
     // Recorrido real del holder
     const hold = Math.max(1, holder.offsetHeight - titleSection.offsetHeight);
-    const d = -holder.getBoundingClientRect().top;
+    const holderRect = holder.getBoundingClientRect();
+    const d = -holderRect.top;
     pinP = clamp(d / hold, 0, 1);
     riseP = clamp((d - hold) / H, 0, 1);
+
+    // Los ojos viven en la escena de Progress (título fijo + cards). El canvas
+    // es fixed, así que lo recortamos a la banda visible de esa escena: al
+    // subir rápido por Skills no puede quedar flotando por encima del resto.
+    const cardsRect = progressSection?.getBoundingClientRect();
+    const stageTop = Math.min(holderRect.top, cardsRect ? cardsRect.top : holderRect.top);
+    const stageBottom = Math.max(
+      holderRect.bottom,
+      cardsRect ? cardsRect.bottom : holderRect.bottom,
+    );
+    const visibleTop = clamp(stageTop, 0, H);
+    const visibleBottom = clamp(stageBottom, 0, H);
+    const stageVisible = visibleBottom - visibleTop > 2;
 
     // La entrada manda hasta terminar. Si el scroll llega a la salida antes de
     // que termine, se acelera (no se corta de golpe) y la salida espera: así el
@@ -470,7 +486,8 @@ export const processEyes = () => {
     const gazeTarget = (1 - 2 * p) * smoothstep(0, 1, riseP) * chaseFade;
     // Visible mientras haya apertura; con el finale completo (ojos cerrados)
     // deja de dibujarse, así el loop puede pausarse
-    const alphaTarget = e > 0.001 && progressState.close < 0.999 ? 1 : 0;
+    const alphaTarget =
+      stageVisible && e > 0.001 && progressState.close < 0.999 ? 1 : 0;
     const anchorY = titleSection.offsetHeight / 2;
     // Tras el pin suben a EYE_TOP; al acercarse el primer frente hacen una
     // segunda subida hasta EYE_READ_TOP. El finale todavía puede centrarlos.
@@ -499,6 +516,13 @@ export const processEyes = () => {
     if (Math.abs(opacity - lastOpacity) > 0.002) {
       canvas.style.opacity = String(opacity);
       lastOpacity = opacity;
+    }
+    const clip = stageVisible
+      ? `inset(${Math.round(visibleTop)}px 0 ${Math.round(H - visibleBottom)}px 0)`
+      : 'inset(0 0 100% 0)';
+    if (clip !== lastClip) {
+      canvas.style.clipPath = clip;
+      lastClip = clip;
     }
 
     // Mirada: persecución (scroll) + sacádicos (objetivo) + microderiva.
