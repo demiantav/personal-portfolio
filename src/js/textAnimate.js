@@ -192,7 +192,7 @@ export const pageLoad = ({ onReady } = {}) => {
     );
     const titleFly = tl.recent();
     tl.from(
-      '.main__container-titles h4',
+      '.main__container-titles .hero-subtitle__item',
       {
         opacity: 0,
         yPercent: 100,

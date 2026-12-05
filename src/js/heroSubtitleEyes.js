@@ -149,7 +149,7 @@ export const initHeroSubtitleEyes = () => {
   const wrap = document.querySelector('.hero-subtitle');
   const titles = document.querySelector('.main__container-titles');
   if (!wrap || !titles) return;
-  const h4s = [...wrap.querySelectorAll('h4')];
+  const h4s = [...wrap.querySelectorAll('.hero-subtitle__item')];
   if (h4s.length !== 2) return;
 
   const canvas = document.createElement('canvas');

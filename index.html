@@ -378,14 +378,17 @@
       }
     </style>
 
-    <title>Demián Tavolaro | Frontend Developer & Designer</title>
+    <title>Demián Tavolaro | Frontend Developer &amp; Designer</title>
     <meta
       name="description"
       content="Frontend developer portfolio by Demián Tavolaro, blending cinematic scroll animations, GSAP micro-interactions, and clean design to tell a story through code."
     />
+    <meta name="author" content="Demián Tavolaro" />
+    <link rel="canonical" href="https://www.demiantavolaro.com/" />
 
     <!-- Open Graph -->
-    <meta property="og:title" content="Demián Tavolaro | Frontend Developer & Designer" />
+    <meta property="og:title" content="Demián Tavolaro | Frontend Developer &amp; Designer" />
+    <meta property="og:locale" content="en_US" />
     <meta
       property="og:description"
       content="A cinematic portfolio built with GSAP — scroll animations, micro-interactions, and storytelling through code."
@@ -397,13 +400,13 @@
       property="og:image:alt"
       content="Demián Tavolaro — Frontend Developer portfolio preview"
     />
-    <meta property="og:url" content="https://www.demiantavolaro.com" />
+    <meta property="og:url" content="https://www.demiantavolaro.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Demián Tavolaro Portfolio" />
 
     <!-- X / Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Demián Tavolaro | Frontend Developer & Designer" />
+    <meta name="twitter:title" content="Demián Tavolaro | Frontend Developer &amp; Designer" />
     <meta
       name="twitter:description"
       content="A cinematic portfolio built with GSAP — scroll animations, micro-interactions, and storytelling through code."
@@ -413,6 +416,39 @@
       name="twitter:image:alt"
       content="Demián Tavolaro — Frontend Developer portfolio preview"
     />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        "mainEntity": {
+          "@type": "Person",
+          "name": "Demián Tavolaro",
+          "jobTitle": "Frontend Developer & Designer",
+          "url": "https://www.demiantavolaro.com/",
+          "image": "https://www.demiantavolaro.com/og-image.png",
+          "description": "Frontend developer portfolio blending cinematic scroll animations, GSAP micro-interactions, and clean design.",
+          "sameAs": [
+            "https://github.com/demiantav",
+            "https://www.linkedin.com/in/demian-tavolaro/"
+          ],
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Torino",
+            "addressCountry": "IT"
+          },
+          "knowsAbout": [
+            "Frontend Development",
+            "UI Design",
+            "JavaScript",
+            "React",
+            "GSAP",
+            "WebGL",
+            "Accessibility"
+          ]
+        }
+      }
+    </script>
   </head>
 
   <body>
@@ -422,10 +458,10 @@
 
         <div class="main__container-titles padding--inline">
           <div class="hero-subtitle">
-            <h4>5+ years of experience</h4>
-            <h4>Available worldwide</h4>
+            <p class="hero-subtitle__item">5+ years of experience</p>
+            <p class="hero-subtitle__item">Available worldwide</p>
           </div>
-          <h2 class="zoom-effect">Creative <span class="d-anchor">D</span>eveloper</h2>
+          <h1 class="zoom-effect">Creative <span class="d-anchor">D</span>eveloper</h1>
         </div>
       </div>
 
@@ -602,7 +638,7 @@
 
         <div class="main__line main__line--secondary"></div>
 
-        <h3 id="projects">Projects</h3>
+        <h2 id="projects">Projects</h2>
 
         <div class="main__projects">
           <div class="main__project-card">
@@ -917,11 +953,11 @@
               <span class="minutes"></span>
             </p>
           </div>
-          <h3 class="contact-title">Let’s talk about your idea</h3>
+          <h2 class="contact-title">Let’s talk about your idea</h2>
           <div>
             <div class="main__footer-nav">
               <div class="contact-section__nav-wrapper">
-                <h5 class="contact-section__nav-title">Navigation</h5>
+                <h3 class="contact-section__nav-title">Navigation</h3>
                 <nav class="contact-section__nav-links-wrapper">
                   <ul>
                     <li><a href="#about">About me</a></li>

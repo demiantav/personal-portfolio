@@ -101,6 +101,17 @@ html::-webkit-scrollbar {
   cursor: default;
 }
 
+/* Mismo tratamiento que tenía el h4: el subtítulo no es un heading, es copy
+   de apoyo. Mantener tipografía y peso evita que el cambio semántico mueva
+   el layout. */
+.hero-subtitle__item {
+  max-width: none;
+  font-size: var(--step--1);
+  font-weight: 700;
+  line-height: normal;
+  text-wrap: normal;
+}
+
 /* Lienzo de los ojos del subtítulo. El JS le fija left/top/width/height; acá
    sólo viven la capa y el modo de interacción. */
 .hero-eyes {
@@ -778,6 +789,9 @@ canvas {
 
 #projects {
   text-align: end;
+  /* Conserva el tamaño/peso que tenía como h3 aunque ahora sea h2. */
+  font-size: var(--step-3);
+  font-weight: normal;
   /* proporcional en vez de -5px fijos: con máscaras por letra, el tracking
      agresivo afeitaba los bordes de los glifos redondeados */
   letter-spacing: -0.08em;
@@ -2115,11 +2129,15 @@ body.progress-stage .main__progress-section {
 
 .contact-title {
   font-size: var(--step-6);
+  font-weight: normal;
+  letter-spacing: -5px;
   text-wrap: balance;
 }
 
 .contact-section__nav-title {
   font-size: 22px;
+  font-weight: 700;
+  letter-spacing: normal;
   margin-block-end: 1rem;
 }
 
