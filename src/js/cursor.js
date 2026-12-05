@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { progressState } from './progressState.js';
 
 // Cursor custom: SOLO un aro mínimo que persigue al puntero con retardo. El
 // cursor nativo NUNCA se oculta (el usuario pidió verlo junto al aro). Todo lo
@@ -12,6 +13,9 @@ const EXPLICIT = '[data-cursor]';
 const HIDE_RING =
   '.hero-subtitle, .back-to-top, .contact-section__btn-contact, .contact-section__nav-links-wrapper ul a';
 const MARQUEE_TEXT = 'See more → ';
+// Con el footer ya revelado, el hit-test puede seguir devolviendo Progress
+// (está por encima del pie): ahí el hint de scroll ya no corresponde.
+const SCROLL_REVEAL_OFF = 0.35;
 
 export const initCursor = () => {
   if (!window.matchMedia(HOVER_DESKTOP).matches || window.matchMedia(REDUCE).matches) return;
@@ -45,6 +49,7 @@ export const initCursor = () => {
   // velocidad dé vuelta el aro/label mientras morpha a círculo.
   let morphUntil = 0;
   let lastScrollY = window.scrollY;
+  let settleTimer = 0;
   // Imagen que la lente magnifica mientras dura el estado 'lens'.
   let lensEl = null;
   const header = d.querySelector('header');
@@ -165,6 +170,13 @@ export const initCursor = () => {
       ring.style.removeProperty('background-repeat');
     }
 
+    // El footer ya está revelado y la capa de Progress sigue en el hit-test:
+    // el SCROLL dejó de tener sentido. Al volver arriba, reveal baja y el hint
+    // reaparece solo.
+    if (next === 'scroll' && progressState.reveal > SCROLL_REVEAL_OFF) {
+      next = 'default';
+    }
+
     // El snap se evalúa SIEMPRE, aunque el estado no cambie: moverse de un
     // link del menú a otro re-apunta el aro al nuevo <li>.
     applySnap(next === 'nav' ? explicit : null);
@@ -225,6 +237,14 @@ export const initCursor = () => {
     schedule();
   };
 
+  // El estado del cursor depende de qué hay DEBAJO del puntero. El footer y
+  // los reveals se asientan después del último evento de scroll, así que una
+  // segunda medición diferida evita que quede congelado en 'scroll'.
+  const scheduleSettled = () => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(schedule, 350);
+  };
+
   const onScroll = () => {
     const y = window.scrollY;
     if (y !== lastScrollY) {
@@ -232,6 +252,12 @@ export const initCursor = () => {
       lastScrollY = y;
     }
     schedule();
+    scheduleSettled();
+  };
+
+  const onFooterChange = () => {
+    schedule();
+    scheduleSettled();
   };
 
   // Click: solo un scale suave. Sin burst (el aro es chico y minimalista).
@@ -343,6 +369,10 @@ export const initCursor = () => {
     gsap.ticker.remove(render);
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('scrollend', scheduleSettled);
+    window.removeEventListener('footer-force-reveal', onFooterChange);
+    window.removeEventListener('footer-release-reveal', onFooterChange);
+    clearTimeout(settleTimer);
     vtObserver.disconnect();
   };
 
@@ -358,6 +388,9 @@ export const initCursor = () => {
 
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scrollend', scheduleSettled, { passive: true });
+  window.addEventListener('footer-force-reveal', onFooterChange);
+  window.addEventListener('footer-release-reveal', onFooterChange);
   window.addEventListener('resize', () => {
     // el <li> cambió de tamaño: volver a medir aunque el elemento sea el mismo
     if (snapEl) {
