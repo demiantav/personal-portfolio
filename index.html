@@ -529,28 +529,17 @@
                 <a href="#skills"><span class="header__span">Skills</span></a>
               </li>
               <li class="header__nav-link" data-cursor="nav">
-                <a href="#contact"><span class="header__span">Contact</span></a>
+                <a href="#contact" data-contact aria-haspopup="dialog"
+                  ><span class="header__span">Contact</span></a
+                >
               </li>
             </ul>
 
-            <div class="header__say-hello-action">
-              <p>
-                SAY HELLO
-                <span
-                  ><svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    height="24px"
-                    viewBox="0 -960 960 960"
-                    width="20px"
-                    fill="#F3505F"
-                  >
-                    <path
-                      d="M444-768v438L243-531l-51 51 288 288 288-288-51-51-201 201v-438h-72Z"
-                    />
-                  </svg>
-                </span>
+            <div class="header__menu-location">
+              <p class="header__menu-location-name">Torino, Italy</p>
+              <p class="header__menu-location-time">
+                <span class="hour"></span>:<span class="minutes"></span> local time
               </p>
-              <a href="mailto:tavolarodemian06@gmail.com">tavolarodemian06@gmail.com</a>
             </div>
 
             <footer class="header__container-social-links">
@@ -1040,7 +1029,6 @@
                     <li><a href="#about">About me</a></li>
                     <li><a href="#projects">Projects</a></li>
                     <li><a href="#skills">Skills</a></li>
-                    <li><a href="#contact">Contact</a></li>
                   </ul>
                   <a href="#hero" aria-label="Back to top" class="back-to-top">
                     <svg
@@ -1061,7 +1049,8 @@
               <a
                 class="contact-section__btn-contact"
                 data-cursor="none"
-                href="mailto:tavolarodemian06@gmail.com"
+                href="mailto:tavolarodemian06@gmail.com?subject=Hello%20Demi%C3%A1n%20%E2%80%94%20portfolio"
+                data-contact
                 >Get in touch!</a
               >
             </div>
@@ -1153,6 +1142,79 @@
 
       <div class="preloader__cover"></div>
     </div>
+
+    <dialog
+      class="contact-dialog"
+      id="contact-dialog"
+      aria-labelledby="contact-dialog-title"
+      tabindex="-1"
+    >
+      <div class="contact-dialog__inner">
+        <div class="contact-dialog__top">
+          <p class="contact-dialog__eyebrow">Contact</p>
+          <button class="contact-dialog__close" type="button" data-contact-close>Close</button>
+        </div>
+
+        <h2 class="contact-dialog__title" id="contact-dialog-title">
+          Need an extra brain on your project? Drop me a line.
+        </h2>
+
+        <div class="contact-dialog__rule" aria-hidden="true"></div>
+
+        <div class="contact-dialog__grid">
+          <div class="contact-dialog__col">
+            <p class="contact-dialog__label">Email</p>
+            <p class="contact-dialog__email-line">
+              <a
+                class="contact-dialog__link contact-dialog__mail"
+                href="mailto:tavolarodemian06@gmail.com?subject=Hello%20Demi%C3%A1n%20%E2%80%94%20portfolio"
+              >
+                tavolarodemian06@gmail.com
+              </a>
+              <button class="contact-dialog__copy" type="button" data-contact-copy>Copy</button>
+            </p>
+            <p
+              class="contact-dialog__status"
+              data-contact-status
+              role="status"
+              aria-live="polite"
+            ></p>
+
+            <div class="contact-dialog__socials">
+              <a
+                class="contact-dialog__link"
+                href="https://www.linkedin.com/in/demian-tavolaro/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >LinkedIn ↗</a
+              >
+              <a
+                class="contact-dialog__link"
+                href="https://github.com/demiantav"
+                target="_blank"
+                rel="noopener noreferrer"
+                >GitHub ↗</a
+              >
+            </div>
+          </div>
+
+          <div class="contact-dialog__col contact-dialog__col--right">
+            <p class="contact-dialog__label">Location</p>
+            <p class="contact-dialog__value">Torino, Italy</p>
+            <p class="contact-dialog__label contact-dialog__label--spaced">Local time</p>
+            <p class="contact-dialog__value">
+              <span class="hour"></span>:<span class="minutes"></span>
+            </p>
+          </div>
+        </div>
+
+        <div class="contact-dialog__footer">
+          <span class="contact-dialog__footer-rule" aria-hidden="true"></span>
+          <p>© 2026 Demián Tavolaro</p>
+          <p>Available worldwide</p>
+        </div>
+      </div>
+    </dialog>
 
     <div
       class="project-modal"

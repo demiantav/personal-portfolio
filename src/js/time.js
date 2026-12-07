@@ -1,8 +1,7 @@
 const setClock = () => {
   const d = document;
-  const $hour = d.querySelector('.hour');
-  const $colon = d.querySelector('.colon');
-  const $minutes = d.querySelector('.minutes');
+  const $hours = d.querySelectorAll('.hour');
+  const $minutes = d.querySelectorAll('.minutes');
 
   const updateTime = () => {
     const now = new Date();
@@ -11,8 +10,8 @@ const setClock = () => {
 
     const [hours, minutes] = timeString.split(':');
 
-    $hour.textContent = hours;
-    $minutes.textContent = minutes;
+    $hours.forEach((el) => (el.textContent = hours));
+    $minutes.forEach((el) => (el.textContent = minutes));
   };
 
   updateTime();

@@ -17,6 +17,7 @@ import { initCursor } from './js/cursor.js';
 import { initHeroSubtitleEyes } from './js/heroSubtitleEyes.js';
 import { initFooterTitleMagnet } from './js/footerTitleMagnet.js';
 import { initProjectDialog } from './js/projectDialog.js';
+import { initContactDialog } from './js/contactDialog.js';
 import { magneticBackToTop } from './js/magnetic-button.js';
 import { footerNavRoll } from './js/footerNavRoll.js';
 import { initSmoothScroll, startSmoothScroll } from './js/smoothScroll.js';
@@ -86,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
   footerNavRoll();
   initFooterTitleMagnet();
   initProjectDialog();
+  initContactDialog();
   // recién terminada la intro: antes el cursor nativo sigue siendo el ref
   whenIntroDone(() => {
     startSmoothScroll();

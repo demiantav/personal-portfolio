@@ -295,24 +295,28 @@ header:focus-within {
   transform: translateX(0) rotate(0) scale(1.5, 1);
 }
 
-.header__say-hello-action {
+.header__menu-location {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.35rem;
   font-size: var(--step-0);
   letter-spacing: 0;
-  color: var(--primary-color);
+  color: inherit;
 
   p {
-    font-size: var(--step-1);
-    display: flex;
-    gap: 0.6rem;
+    margin: 0;
   }
+}
 
-  a {
-    text-decoration: none;
-    color: var(--primary-color);
-    border-block-end: 1px solid;
-  }
+.header__menu-location-name {
+  font-size: var(--step-1);
+  line-height: 1.1;
+}
+
+.header__menu-location-time {
+  font-size: var(--step--1);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, currentColor 60%, transparent);
 }
 
 .header__container-logo,
@@ -2324,7 +2328,7 @@ body.progress-stage .main__progress-section {
   }
 
   .header__container-social-links,
-  .header__say-hello-action {
+  .header__menu-location {
     display: none;
   }
 
@@ -2939,16 +2943,6 @@ html.project-modal-open {
     border-color: color-mix(in srgb, var(--bg-color) 30%, transparent);
   }
 
-  .header__say-hello-action,
-  .header__say-hello-action a {
-    color: var(--bg-color);
-    border-block-end-color: var(--bg-color);
-  }
-
-  .header__say-hello-action svg {
-    fill: var(--bg-color);
-  }
-
   /* GitHub (el LinkedIn es inline con currentColor) */
   .header__container-social-links img {
     filter: brightness(0);
@@ -2985,6 +2979,248 @@ html.project-modal-open {
 
 @media (prefers-reduced-motion: reduce) {
   :where(a, button, summary, [tabindex]:not([tabindex='-1'])) {
+    transition: none;
+  }
+}
+
+/* ===== Contacto: panel minimal ===== */
+
+/* El dialog nativo entra en el top layer: bloqueamos el documento y apagamos
+   el aro custom, que quedaría debajo del backdrop. */
+html.contact-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html.contact-open .cursor {
+  opacity: 0 !important;
+}
+
+.contact-dialog {
+  width: min(40rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: min(90dvh, 44rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--bg-color) 18%, transparent);
+  border-radius: 8px;
+  background-color: var(--primary-color);
+  color: var(--bg-color);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* La entrada/salida del panel la maneja GSAP (contactDialog.js). */
+  opacity: 0;
+}
+
+.contact-dialog[open] {
+  opacity: 1;
+}
+
+.contact-dialog::backdrop {
+  background-color: rgb(8 7 7 / 0.62);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition:
+    opacity 0.22s ease,
+    display 0.22s allow-discrete,
+    overlay 0.22s allow-discrete;
+}
+
+.contact-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+/* El backdrop se desvanece junto con la salida animada del panel, antes de
+   que dialog.close() lo saque del top layer. */
+.contact-dialog.is-closing::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  .contact-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.contact-dialog:focus {
+  outline: none;
+}
+
+.contact-dialog__inner {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.75rem, 4vw, 2.75rem);
+  padding: clamp(1.75rem, 4vw, 3rem);
+  font-family: 'Baumans', system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.contact-dialog__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.contact-dialog__eyebrow,
+.contact-dialog__close {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--step--1);
+  letter-spacing: 0;
+}
+
+.contact-dialog__close {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.contact-dialog__close:hover {
+  opacity: 1;
+}
+
+.contact-dialog__title {
+  max-width: 38ch;
+  font-size: clamp(1.25rem, 1.05rem + 0.75vw, 1.7rem);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.contact-dialog__rule {
+  height: 1px;
+  background-color: color-mix(in srgb, var(--bg-color) 30%, transparent);
+}
+
+.contact-dialog__grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: clamp(1.75rem, 4vw, 2.5rem) 2rem;
+  align-items: start;
+  font-size: var(--step--1);
+}
+
+.contact-dialog__label {
+  margin: 0;
+  font-size: var(--step--2);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+.contact-dialog__label--spaced {
+  margin-top: 1.4rem;
+}
+
+.contact-dialog__value {
+  margin: 0.45rem 0 0;
+  font-size: var(--step--1);
+}
+
+.contact-dialog__email-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.7rem;
+  margin: 0.45rem 0 0;
+}
+
+.contact-dialog__link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.contact-dialog__link:hover {
+  opacity: 0.6;
+}
+
+.contact-dialog__mail {
+  font-size: clamp(0.95rem, 0.88rem + 0.35vw, 1.15rem);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.contact-dialog__socials {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.contact-dialog__copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--step--2);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.contact-dialog__copy:hover {
+  opacity: 1;
+}
+
+.contact-dialog__status {
+  min-height: 1em;
+  margin: 0.45rem 0 0;
+  font-size: var(--step--2);
+  opacity: 0.65;
+}
+
+.contact-dialog__footer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-top: 1.35rem;
+  color: color-mix(in srgb, var(--bg-color) 65%, transparent);
+  font-size: var(--step--2);
+  letter-spacing: 0.03em;
+}
+
+.contact-dialog__footer p {
+  margin: 0;
+}
+
+.contact-dialog__footer-rule {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background-color: color-mix(in srgb, var(--bg-color) 18%, transparent);
+  transform-origin: right center;
+}
+
+@media (width < 560px) {
+  .contact-dialog__grid {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-dialog,
+  .contact-dialog::backdrop,
+  .contact-dialog__close,
+  .contact-dialog__link,
+  .contact-dialog__copy {
     transition: none;
   }
 }

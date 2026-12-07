@@ -18,7 +18,7 @@ let $openBtn;
 let $closeBtn;
 let $logoImg;
 let $closeInner;
-let $sayHello;
+let $menuMeta;
 let $socials;
 
 let mobileSplitSpans = [];
@@ -92,14 +92,16 @@ const applyRoll = () => {
 const lockScroll = (on) => {
   document.documentElement.classList.toggle('menu-open', on);
   if (on) stopSmoothScroll();
-  else startSmoothScroll();
+  // Si el menú se abrió para saltar al dialog de contacto, el scroll sigue
+  // bloqueado por `contact-open` hasta que ese dialog se cierre.
+  else if (!document.documentElement.classList.contains('contact-open')) startSmoothScroll();
 };
 
 const setHidden = () => {
   gsap.set($logoImg, { yPercent: 250 }); // supera la altura del contenedor (close)
   gsap.set($closeInner, { yPercent: 120 });
   gsap.set(linkWords(), { yPercent: 110 });
-  gsap.set([$sayHello, $socials], { autoAlpha: 0, y: 20 });
+  gsap.set([$menuMeta, $socials], { autoAlpha: 0, y: 20 });
 };
 
 const playIntro = () => {
@@ -109,7 +111,7 @@ const playIntro = () => {
     .timeline({ delay: 0.85, defaults: { ease: 'expo.out' } })
     .to([$logoImg, $closeInner], { yPercent: 0, duration: 0.7 }, 0)
     .to(linkWords(), { yPercent: 0, duration: 0.7, stagger: 0.05 }, 0.12)
-    .to($sayHello, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.4)
+    .to($menuMeta, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.4)
     .to($socials, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.5);
 };
 
@@ -120,7 +122,7 @@ const playOutro = (onComplete) => {
     .to(linkWords(), { yPercent: 110, duration: 0.45, stagger: 0.025 }, 0)
     .to($logoImg, { yPercent: 250, duration: 0.4 }, 0.05)
     .to($closeInner, { yPercent: 120, duration: 0.4 }, 0.05)
-    .to([$sayHello, $socials], { autoAlpha: 0, y: 20, duration: 0.4 }, 0.05);
+    .to([$menuMeta, $socials], { autoAlpha: 0, y: 20, duration: 0.4 }, 0.05);
 };
 
 const openMenu = () => {
@@ -148,7 +150,11 @@ const closeMenu = ({ restoreFocus = true } = {}) => {
   const finish = () => {
     $menu.classList.remove('open');
     lockScroll(false);
-    if (restoreFocus) (lastFocused || $openBtn)?.focus({ preventScroll: true });
+    // Si el cierre abre el dialog de contacto, el foco lo maneja el dialog:
+    // devolverlo acá lo sacaría del modal.
+    if (restoreFocus && !document.documentElement.classList.contains('contact-open')) {
+      (lastFocused || $openBtn)?.focus({ preventScroll: true });
+    }
   };
 
   if (reduceMotion.matches || !mobile.matches) {
@@ -233,11 +239,11 @@ export const animateMenu = () => {
   if (!$menu) return;
   if (!$menu.hasAttribute('tabindex')) $menu.setAttribute('tabindex', '-1');
   $links = d.querySelectorAll('.header__nav-link');
-  $openBtn = d.querySelector('.header__hamb[aria-label="open menu"]');
-  $closeBtn = d.querySelector('.header__hamb[aria-label="close menu"]');
+  $openBtn = d.querySelector('.header__hamb[aria-label="Open menu"]');
+  $closeBtn = d.querySelector('.header__hamb[aria-label="Close menu"]');
   $logoImg = $menu.querySelector('.header__container-logo img');
   $closeInner = $closeBtn?.querySelector('.header__container-hamb');
-  $sayHello = d.querySelector('.header__say-hello-action');
+  $menuMeta = d.querySelector('.header__menu-location');
   $socials = d.querySelector('.header__container-social-links');
 
   applyRoll();
@@ -248,7 +254,13 @@ export const animateMenu = () => {
   $openBtn?.addEventListener('click', openMenu);
   $closeBtn?.addEventListener('click', () => closeMenu());
 
-  $links.forEach((link) => link.addEventListener('click', () => goToLink(link)));
+  $links.forEach((link) =>
+    link.addEventListener('click', (e) => {
+      // El link Contact abre el dialog: no dispara el morph de link activo.
+      if (e.target.closest('[data-contact]')) return;
+      goToLink(link);
+    }),
+  );
 
   document.addEventListener('keydown', onKeydown);
 };
