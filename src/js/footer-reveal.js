@@ -5,6 +5,11 @@ import { progressState } from './progressState.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
+// Anticipación del trigger de cada bloque respecto del borde del aro: el velo
+// sigue siendo el que revela visualmente, pero el bloque ya está visible y
+// clickeable cuando el agujero lo descubre (el nav es el último por distancia).
+const REVEAL_LEAD = 120;
+
 // Footer reveal: el pie vive FIJO en su posición final durante toda la sesión,
 // oculto tras el lienzo opaco de la sección de proceso. El documento reserva su
 // alto (margin en #hero) como ventana de scroll: al final, el proceso sale
@@ -162,6 +167,20 @@ export const footerReveal = () => {
   // puede no haber recorrido el pie y quedaría un footer vacío. Al tocar el
   // fondo forzamos el estado final; al salir, el ticker retoma el control.
   let forced = false;
+
+  // El footer vive fijo detrás de todas las capas (z1). Desde que empieza el
+  // reveal, hero-pin, header, Skills y Progress siguen cubriendo el viewport
+  // aunque el velo se abra: se les quitan los clicks para que el footer reciba
+  // hover y clicks en el mismo momento en que aparece. No se condiciona a la
+  // ventana de scroll: el reveal puede quedar fijo en 1 mientras el ticker no
+  // vuelve a correr, y ahí se perdía el desbloqueo hasta el forceSettle.
+  const syncInteractive = () => {
+    document.body.classList.toggle(
+      'footer-interactive',
+      forced || progressState.reveal > 0.01,
+    );
+  };
+
   // Durante el preloader el body está fijo y el documento colapsado: un scrollY
   // de 0 podría parecer "fondo". Exigimos scroll real para forzar el estado.
   const nearBottom = () =>
@@ -188,10 +207,12 @@ export const footerReveal = () => {
     forced = false;
     lastReveal = -1;
     window.dispatchEvent(new Event('footer-release-reveal'));
+    syncInteractive();
   };
 
   const forceSettle = () => {
     forced = true;
+    syncInteractive();
     // progressCards3D cierra el ojo/aro a mano: sin esto el velo seguiría
     // tapando el pie aunque los textos ya estén visibles.
     window.dispatchEvent(new Event('footer-force-reveal'));
@@ -216,9 +237,13 @@ export const footerReveal = () => {
     }
   };
 
-  window.addEventListener('scroll', syncBottom, { passive: true });
-  window.addEventListener('resize', syncBottom);
-  syncBottom();
+  const onScroll = () => {
+    syncBottom();
+    syncInteractive();
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
 
   // El radio del agujero (r · revealMax) decide cuándo cada elemento arranca o se
   // revierte. Al completarse el aro, las máscaras se liberan.
@@ -236,11 +261,17 @@ export const footerReveal = () => {
     const r = progressState.reveal;
     if (r === lastReveal) return;
     lastReveal = r;
+    syncInteractive();
     const ox = progressState.revealX;
     const oy = progressState.revealY;
     const radius = r * (progressState.revealMax || 1);
     groups.forEach((g) => {
-      const on = radius >= Math.hypot(g.cx - ox, g.cy - oy);
+      const dist = Math.hypot(g.cx - ox, g.cy - oy);
+      // Histéresis: entra con anticipación (dist - lead), pero sale recién
+      // cuando el aro vuelve a pasar por el centro del bloque, así al subir no
+      // se desarma antes de que el velo lo tape de nuevo.
+      const threshold = g.on ? dist : Math.max(0, dist - REVEAL_LEAD);
+      const on = radius >= threshold;
       if (on === g.on) return;
       g.on = on;
       if (on) {

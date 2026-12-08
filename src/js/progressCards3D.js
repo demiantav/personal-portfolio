@@ -230,6 +230,10 @@ export const progressCards3D = () => {
     progressState.absorb = absorb;
     progressState.close = close;
     progressState.reveal = reveal;
+    // El footer se revela por detrás de las capas anteriores. Desde el inicio
+    // del aro se desactivan sus pointer-events (CSS) para que el footer reciba
+    // hover/clicks en el mismo momento en que aparece.
+    document.body.classList.toggle('footer-interactive', reveal > 0.01);
     const inhaleUp = ease(clamp01(ring / 0.15));
     const inhaleDown = ease(clamp01((ring - 0.15) / 0.15));
     const drain = absorb * absorb;

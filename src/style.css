@@ -2125,6 +2125,15 @@ body.progress-stage .main__progress-section {
   background-color: transparent;
 }
 
+/* Con el pie revelado, todo lo que vive dentro de #hero salvo el propio footer
+   sigue cubriendo el viewport (hero-pin y secciones en z2, header en z10,
+   Progress en z2) aunque el velo ya sea transparente. Se desactivan sus
+   clicks/hover para que el footer fijo (z1) reciba la interacción sin
+   scrollear de más. */
+body.footer-interactive #hero > :not(.main__contact-section) {
+  pointer-events: none;
+}
+
 .main__contact-section-wrapper {
   min-height: 100dvh;
   display: flex;
