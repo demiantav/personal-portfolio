@@ -33,9 +33,20 @@ export const pageLoad = ({ onReady } = {}) => {
   // 🔒 Bloquear scroll al inicio
   document.body.classList.add('no-scroll');
 
-  const $logo = document.querySelector('.header__logo-img');
-  const $hamb = document.querySelectorAll('.header__container-hamb');
-  const $menu_full_page = document.querySelectorAll('.header__nav-link');
+  // Navbar: elementos visibles de la barra (el overlay mobile tiene su propia
+  // entrada en menuAnimation, no se toca acá).
+  const isDesktopHeader = window.matchMedia('(width >= 970px)').matches;
+  const $headerLogo = document.querySelector(
+    'header > .header__container > .header__container-logo .header__logo-img',
+  );
+  const $navList = document.querySelector(
+    'header > .header__container .header__nav-menu > ul',
+  );
+  const $navLinks = gsap.utils.toArray(
+    'header > .header__container .header__nav-menu .header__nav-link',
+  );
+  const $openHamb = document.querySelector('header > .header__container > .header__hamb');
+  const $openHambInner = $openHamb?.querySelector('.header__container-hamb');
   const $containerblue = document.querySelector('.preloader');
   const $thread = document.querySelector('.item__name__line');
   const $rail = document.querySelector('.thread__rail');
@@ -189,8 +200,8 @@ export const pageLoad = ({ onReady } = {}) => {
       // tipografía rasterizada y deposita las letras de izquierda a derecha. La
       // D queda última, lista para el zoom. Al terminar, el DOM nítido toma el
       // relevo con un fundido corto.
-      tl.to(titleDissolve, { front: 1, duration: 0.9, ease: 'power1.out' }, at + 0.38);
-      tl.call(() => titleDissolve.finish(), [], at + 1.4);
+      tl.to(titleDissolve, { front: 1, duration: 0.8, ease: 'power1.out' }, at + 0.38);
+      tl.call(() => titleDissolve.finish(), [], at + 1.3);
     } else {
       // Respaldo sin WebGL: wipe lateral sobrio con el mismo sentido. Se marca
       // cancelado para que una preparación tardía no oculte el titular ya
@@ -201,6 +212,49 @@ export const pageLoad = ({ onReady } = {}) => {
         $title,
         { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'power3.inOut' },
         at + 0.35,
+      );
+    }
+  };
+
+  // La barra entra por máscara desde abajo, sin fade: el logo y cada link suben
+  // desde el borde inferior de su caja. El activo se revela como uno más.
+  const revealHeader = (at) => {
+    if ($headerLogo) {
+      gsap.set($headerLogo, { yPercent: 110 });
+      tl.to(
+        $headerLogo,
+        { yPercent: 0, duration: 0.7, ease: 'power3.out' },
+        at + 0.05,
+      );
+    }
+
+    if (isDesktopHeader && $navLinks.length) {
+      if ($navList) gsap.set($navList, { overflow: 'hidden' });
+      gsap.set($navLinks, { yPercent: 110 });
+      tl.to(
+        $navLinks,
+        {
+          yPercent: 0,
+          duration: 0.75,
+          ease: 'power3.out',
+          stagger: 0.08,
+          onComplete: () => {
+            // Una vez revelada, la lista deja de recortar: el foco de los links
+            // y la burbuja del activo no deben quedar clipeados.
+            if ($navList) $navList.style.overflow = '';
+          },
+        },
+        at + 0.15,
+      );
+    }
+
+    if (!isDesktopHeader && $openHamb && $openHambInner) {
+      // El botón ya tiene overflow hidden: el anillo y las líneas suben enteros.
+      gsap.set($openHambInner, { yPercent: 110 });
+      tl.to(
+        $openHambInner,
+        { yPercent: 0, duration: 0.7, ease: 'power3.out' },
+        at + 0.15,
       );
     }
   };
@@ -224,20 +278,10 @@ export const pageLoad = ({ onReady } = {}) => {
         ease: 'power2.out',
         stagger: 0.12,
       },
-      at + 1.3,
+      at + 0.45,
     );
 
-    tl.from(
-      [$hamb, $logo, $menu_full_page],
-      {
-        autoAlpha: 0,
-        yPercent: 24,
-        stagger: 0.05,
-        ease: 'power3.out',
-        duration: 0.55,
-      },
-      at + 1.85,
-    );
+    revealHeader(at + 0.4);
   };
 
   if (reduceMotion) {
