@@ -684,7 +684,10 @@ canvas {
   background-color: var(--primary-color);
   color: black;
   text-wrap: balance;
-  padding-block-end: 3rem;
+  /* Colchón de lectura antes de que la cortina de Skills tape la última card:
+     con 3rem el párrafo quedaba pegado al borde inferior cuando arrancaba el
+     overlap. El vh mantiene la proporción en desktop y mobile. */
+  padding-block-end: clamp(8rem, 34vh, 22rem);
   line-height: 1.6;
   position: relative; /* ancla del velo .overlap-dim */
 }
@@ -2715,6 +2718,13 @@ body.footer-interactive #hero > :not(.main__contact-section) {
   overflow-y: auto;
   /* aire asimétrico: más arriba que abajo → el bloque cae un poco */
   padding: clamp(3rem, 8vw, 8rem) clamp(3rem, 6vw, 6rem) clamp(2rem, 5vw, 5rem);
+}
+
+/* Los hijos del body son ítems flex: sin esto, cuando el contenido no entra
+   (iPhone SE, tablet) flex los encoge y las máscaras con overflow:hidden
+   recortan el texto en vez de dejar scrollear el body. */
+.project-modal__body > * {
+  flex-shrink: 0;
 }
 
 /* Máscaras de reveal: el contenido sube desde atrás del borde.
