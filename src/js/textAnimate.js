@@ -460,26 +460,46 @@ export const animateSectionText = () => {
     mask: 'chars',
     autoSplit: true,
     onSplit(self) {
-      // runs every time it splits
-      const tween = gsap.from(self.chars, {
-        duration: 0.48,
-        y: 150,
-        autoAlpha: 0,
-        stagger: {
-          from: 'start',
-          amount: 0.5,
-        },
+      // La entrada lateral es puro movimiento: con reduced motion el titular
+      // queda visible en reposo, sin máscaras animadas.
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+      const title = document.querySelector('.main__title');
+      const chars = self.chars;
+
+      // La línea entera se asienta unos px hacia la izquierda; las letras
+      // entran desde la derecha, como tipos que se bloquean en la caja.
+      gsap.set(title, { x: 10, scaleX: 1.012, transformOrigin: '0% 50%' });
+
+      const tl = gsap.timeline({
         scrollTrigger: {
           trigger: '.main__title',
-          start: 'top 90%',
+          start: 'top 88%',
+          toggleActions: 'play none none none',
           ...REVEAL_GUARD,
         },
+        defaults: { ease: 'expo.out' },
       });
-      // al re-splittear, matar tween Y su ScrollTrigger (evita huérfanos)
+
+      tl.to(
+        title,
+        { x: 0, scaleX: 1, duration: 0.9, ease: 'power3.out' },
+        0,
+      ).from(
+        chars,
+        {
+          xPercent: (i) => 105 + i * 6,
+          rotation: (i) => (i % 2 === 0 ? -1.5 : 1.5),
+          duration: 0.72,
+          stagger: { each: 0.055, from: 'start' },
+          force3D: true,
+        },
+        0,
+      );
+
       return () => {
-        tween.scrollTrigger?.kill();
-        tween.kill();
+        tl.scrollTrigger?.kill();
+        tl.kill();
       };
     },
   });

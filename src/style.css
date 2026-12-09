@@ -820,6 +820,14 @@ canvas {
     text-wrap: nowrap;
     font-weight: bold;
     letter-spacing: -8px;
+
+    /* Aire horizontal para las máscaras de SplitText: con -8px de tracking
+       el glifo es más ancho que su caja de avance y el slide lateral
+       afeitaría los bordes. Mismo patrón que #projects. */
+    div:has(> div) {
+      padding-inline: 0.06em;
+      margin-inline: -0.06em;
+    }
   }
 }
 
