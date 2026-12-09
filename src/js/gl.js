@@ -32,6 +32,40 @@ float fbm(vec2 p) {
 }
 `;
 
+// fBm de rugosidad alta: las octavas altas conservan peso, así el humo tiene
+// hebras finas y no sólo manchas. Compartido por la cortina de Skills y la
+// disolución del titular para que el material sea el mismo.
+export const SMOKE_ROUGH = `
+// Tres octavas suaves para el warp y los pliegues del umbral.
+float fbm3(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 3; i++) {
+    v += a * noise(p);
+    p = m * p + vec2(11.7, 7.3);
+    a *= 0.5;
+  }
+  return v;
+}
+
+// fBm de rugosidad alta: las octavas altas conservan peso, así el campo tiene
+// hebras finas y no sólo manchas. Devuelve ~0..1 centrado en 0.5.
+float fbmRough(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  float norm = 0.0;
+  mat2 m = mat2(1.62, 1.18, -1.18, 1.62);
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    norm += a;
+    p = m * p + vec2(7.3, 3.1);
+    a *= 0.68;
+  }
+  return v / norm;
+}
+`;
+
 // Campo de humo compartido por el hero y la tormenta de Skills. Mantener una
 // sola definición conserva la misma silueta y evolución del ruido en ambos.
 export const SMOKE_FIELD = `

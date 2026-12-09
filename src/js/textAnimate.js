@@ -3,6 +3,7 @@ import SplitText from 'gsap/SplitText';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import { HeroSmoke } from './heroSmoke.js';
 import { heroSporesFx } from './heroSpores.js';
+import { HeroTitleDissolve } from './heroTitleDissolve.js';
 
 gsap.registerPlugin(SplitText, ScrollTrigger);
 
@@ -44,11 +45,20 @@ export const pageLoad = ({ onReady } = {}) => {
   const $burbleSpan = document.querySelector('.item__burble span');
   const $frame = document.querySelector('.preloader__frame rect');
   const $phrases = gsap.utils.toArray('.thread-phrase');
-  // El titular del hero se revela por caracteres dentro del portal. Sin máscaras:
-  // el hueco del preloader ya hace de máscara y evita los recortes del tracking.
-  const titleSplit = SplitText.create('.zoom-effect', { type: 'chars' });
+  const $title = document.querySelector('.zoom-effect');
+  // El titular se disuelve desde el humo en un canvas WebGL y termina en el DOM
+  // nítido (ver heroTitleDissolve.js). Si WebGL falla, cae al wipe de clip.
+  const titleDissolve = new HeroTitleDissolve($title);
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Se prepara con las fuentes listas y el documento cargado, mientras el
+  // preloader todavía cubre el hero: rasteriza el titular una sola vez y oculta
+  // el DOM (el canvas lo reemplaza durante la intro).
+  if (!reduceMotion) {
+    const prepareTitle = () => titleDissolve.prepareWhenReady();
+    if (document.readyState === 'complete') prepareTitle();
+    else window.addEventListener('load', prepareTitle, { once: true });
+  }
   const COUNT_DURATION = 3.9;
   // Longitud de hilo ya recorrida al 0% (respiro respecto del %)
   const THREAD_BASE = 0.25;
@@ -173,38 +183,48 @@ export const pageLoad = ({ onReady } = {}) => {
   };
 
   // revelado del hero (compartido por las dos ramas)
-  const revealHero = (at) => {
-    // El portal abre el hero; el titular se condensa desde el hueco: las letras
-    // del centro aparecen primero y las de los extremos terminan de acomodarse.
-    tl.from(
-      titleSplit.chars,
-      {
-        autoAlpha: 0,
-        yPercent: 55,
-        scale: 0.94,
-        rotation: (i) => (i % 2 === 0 ? -1.2 : 1.2),
-        transformOrigin: '50% 80%',
-        duration: 1.0,
-        ease: 'power4.out',
-        stagger: { each: 0.04, from: 'center' },
-        force3D: true,
-      },
-      at + 0.3,
-    );
+  const startTitleReveal = (at) => {
+    if (titleDissolve.ready) {
+      // El titular se condensa desde el humo: el frente lateral erosiona la
+      // tipografía rasterizada y deposita las letras de izquierda a derecha. La
+      // D queda última, lista para el zoom. Al terminar, el DOM nítido toma el
+      // relevo con un fundido corto.
+      tl.to(titleDissolve, { front: 1, duration: 0.9, ease: 'power1.out' }, at + 0.38);
+      tl.call(() => titleDissolve.finish(), [], at + 1.4);
+    } else {
+      // Respaldo sin WebGL: wipe lateral sobrio con el mismo sentido. Se marca
+      // cancelado para que una preparación tardía no oculte el titular ya
+      // revelado.
+      titleDissolve.cancelled = true;
+      gsap.set($title, { clipPath: 'inset(0% 100% 0% 0%)' });
+      tl.to(
+        $title,
+        { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'power3.inOut' },
+        at + 0.35,
+      );
+    }
+  };
 
-    // El subtítulo se justifica de derecha a izquierda, como un caption.
+  const revealHero = (at) => {
+    // Se evalúa al llegar al portal (no al construir la timeline): para entonces
+    // la preparación del canvas ya terminó o falló.
+    tl.call(() => startTitleReveal(at), [], at + 0.04);
+
+    // El subtítulo emerge de la penumbra: foco suave, un pequeño ascenso y
+    // opacidad. Sin wipe direccional, para que respete la jerarquía del título.
     const subtitles = '.main__container-titles .hero-subtitle__item';
-    gsap.set(subtitles, { clipPath: 'inset(0% 0% 0% 100%)', x: 10 });
+    gsap.set(subtitles, { autoAlpha: 0, y: 8, filter: 'blur(4px)' });
     tl.to(
       subtitles,
       {
-        clipPath: 'inset(0% 0% 0% 0%)',
-        x: 0,
+        autoAlpha: 1,
+        y: 0,
+        filter: 'blur(0px)',
         duration: 0.7,
-        ease: 'power4.out',
+        ease: 'power2.out',
         stagger: 0.12,
       },
-      at + 0.55,
+      at + 1.3,
     );
 
     tl.from(
@@ -216,7 +236,7 @@ export const pageLoad = ({ onReady } = {}) => {
         ease: 'power3.out',
         duration: 0.55,
       },
-      at + 1.0,
+      at + 1.85,
     );
   };
 
