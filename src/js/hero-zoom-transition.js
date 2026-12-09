@@ -14,7 +14,9 @@ function getDeveloperDOrigin() {
   const heroWidth = heroEl.offsetWidth;
   const heroHeight = heroEl.offsetHeight;
 
-  const strokeX = dEl.offsetLeft + dEl.offsetWidth * 0.15;
+  // 0.15 caía justo en el borde del trazo: en mobile la mitad de la pantalla
+  // quedaba fuera del glifo (negro). 0.19 entra en el trazo y la D cubre todo.
+  const strokeX = dEl.offsetLeft + dEl.offsetWidth * 0.19;
   const strokeY = dEl.offsetTop + dEl.offsetHeight / 2;
 
   return `${(strokeX / heroWidth) * 100}% ${(strokeY / heroHeight) * 100}%`;
@@ -30,7 +32,9 @@ export function initHeroZoomTransition() {
     defaults: { ease: 'none' },
     scrollTrigger: {
       trigger: '.hero-pin',
-      scrub: 1,
+      // Menos lag: en mobile la sección siguiente entraba antes de que la D
+      // terminara de llenar la pantalla y el zoom se veía incompleto.
+      scrub: 0.5,
       pin: true,
       start: 'top top',
       end: '+=200%',

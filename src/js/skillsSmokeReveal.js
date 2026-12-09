@@ -465,12 +465,9 @@ export const skillsSmokeReveal = () => {
 
   const reduceMotion = window.matchMedia(REDUCE).matches;
   const compact = window.innerWidth < COMPACT || window.innerHeight < STATIC_HEIGHT;
-  // Los viewports bajos no pueden fijar la sala: el layout apilado mide más
-  // que la pantalla y el acordeón quedaría cortado. Ahí la sección fluye.
-  const shortViewport = window.innerHeight < STATIC_HEIGHT;
 
   initAccordion(room, reduceMotion);
-  if (reduceMotion || shortViewport) return null;
+  if (reduceMotion) return null;
 
   const smoke = new SkillsSmoke(canvas);
   if (!smoke.ready) return null;

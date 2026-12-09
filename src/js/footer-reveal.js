@@ -54,6 +54,13 @@ export const footerReveal = () => {
   const titleSplit = SplitText.create(titleEl, { type: 'chars, words', mask: 'words' });
   const titleWords = titleSplit.words;
   const titleMasks = titleSplit.masks;
+  // El tracking negativo (-5px) hace que la tinta de la última letra desborde
+  // la caja de la palabra; mientras la máscara está activa (overflow: clip)
+  // se corta. Holgura con margen negativo: mismo layout, sin recorte.
+  titleMasks.forEach((m) => {
+    m.style.paddingInline = '0.08em';
+    m.style.marginInline = '-0.08em';
+  });
   // SplitText deja las máscaras en `overflow: clip`. Al revertir el reveal hay
   // que restaurar ESE valor, no `hidden`: `hidden` le da al inline-block su
   // propia baseline y cambia el alto del título (~60px). Con el space-around

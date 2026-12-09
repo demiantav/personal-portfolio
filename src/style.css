@@ -731,7 +731,10 @@ canvas {
   grid-template-columns: 1fr;
 
   img {
-    width: 280px;
+    /* Mobile chico: mismo tamaño que antes (280px). A partir de ahí crece
+       con el viewport para que en tablets/mobile grandes no queden como
+       estampillas, con tope para no comerse el aire coral. */
+    width: clamp(280px, 72vw, 640px);
   }
 
   /* img:nth-child(2) {
@@ -1182,6 +1185,17 @@ canvas {
 
 .main__skills-section.skills-scroll-ready > .skills-smoke {
   visibility: visible;
+}
+
+/* Viewports bajos (iPhone SE y similares): la sala apilada es más alta que
+   la pantalla, así que el pin cubre solo el viewport del intro/smoke. La
+   sala sigue fluyendo debajo y el acordeón queda accesible después del pin. */
+@media (max-height: 699px) {
+  .main__skills-section > .skills-intro,
+  .main__skills-section > .skills-smoke {
+    inset: 0 0 auto;
+    height: 100svh;
+  }
 }
 
 .skills-room {
@@ -3231,5 +3245,25 @@ html.contact-open .cursor {
   .contact-dialog__link,
   .contact-dialog__copy {
     transition: none;
+  }
+}
+
+/* Tablet / desktop compacto: el layout asimétrico de la galería (850/320/650)
+   no entra entre 970 y ~1320 px. En ese rango va una columna fluida, sin
+   desbordar el contenedor y sin volver al efecto estampilla. */
+@media (width >= 970px) and (width < 1320px) {
+  .main__gallery {
+    grid-template-columns: 1fr;
+
+    .reveal-frame:nth-child(1),
+    .reveal-frame:nth-child(2),
+    .reveal-frame:nth-child(3) {
+      width: min(850px, 100%);
+      grid-column: auto;
+    }
+
+    .reveal-frame img {
+      width: 100%;
+    }
   }
 }

@@ -69,7 +69,6 @@ export const animateReveals = () => {
           // aparte, cuando la imagen ya salió por abajo del viewport: así el
           // gesto se conserva pero el contenido no desaparece mientras se ve.
           toggleActions: 'play none none none',
-          invalidateOnRefresh: true,
           ...REVEAL_GUARD,
         },
         defaults: { ease: 'power3.out' },
@@ -82,7 +81,6 @@ export const animateReveals = () => {
     ScrollTrigger.create({
       trigger: frame,
       start: 'top bottom',
-      invalidateOnRefresh: true,
       onLeaveBack: () => reveal.reverse(),
     });
   });
