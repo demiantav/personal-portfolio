@@ -13,6 +13,9 @@ const PIN_VH = 1.55;
 // Punto del barrido en el que el coral ya cubre la zona del nav. Antes de esto
 // el humo negro manda y el nav va en blanco con sombra.
 const DARK_INTRO_REVEAL = 0.65;
+// A partir de acá el humo ya se está desvaneciendo: el pin puede seguir activo
+// pero la sala coral ya es lo que se ve detrás del header.
+const FADED_INTRO_REVEAL = 0.9;
 
 // Humo de frente: el negro del intro retrocede en bloque con el título y sólo
 // la franja de disolución tiene humo. La masa es un campo de densidad 2D en tres
@@ -511,8 +514,13 @@ export const skillsSmokeReveal = () => {
   // por `smoke.reveal` (el valor animado real), no por el progreso del pin: así
   // el tema acompaña al humo también fuera del tramo activo y con el scrub.
   const setDarkIntro = (on) => skills.classList.toggle('skills-intro-dark', on);
-  const syncDarkIntro = () => setDarkIntro(smoke.reveal < DARK_INTRO_REVEAL);
+  const setSmokeFaded = (on) => skills.classList.toggle('skills-smoke-faded', on);
+  const syncDarkIntro = () => {
+    setDarkIntro(smoke.reveal < DARK_INTRO_REVEAL);
+    setSmokeFaded(smoke.reveal > FADED_INTRO_REVEAL);
+  };
   setDarkIntro(true);
+  setSmokeFaded(false);
   const timeline = gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: {
@@ -534,6 +542,7 @@ export const skillsSmokeReveal = () => {
           intro.classList.remove('is-active');
           skills.classList.remove('skills-scroll-ready');
           skills.classList.remove('skills-smoke-active');
+          skills.classList.remove('skills-smoke-faded');
           return;
         }
         syncDarkIntro();
@@ -549,6 +558,7 @@ export const skillsSmokeReveal = () => {
       onLeave: () => {
         smoke.reveal = 1;
         setDarkIntro(false);
+        setSmokeFaded(true);
         canvas.classList.remove('is-active');
         intro.classList.remove('is-active');
         skills.classList.remove('skills-smoke-active');
@@ -557,6 +567,7 @@ export const skillsSmokeReveal = () => {
       onLeaveBack: () => {
         smoke.reveal = 0;
         setDarkIntro(true);
+        setSmokeFaded(false);
         canvas.classList.remove('is-active');
         intro.classList.remove('is-active');
         skills.classList.remove('skills-smoke-active');

@@ -28,6 +28,9 @@ export const headerTheme = () => {
   const logo = header.querySelector('.header__container > .header__container-logo');
   const nav = header.querySelector('.header__nav-menu');
   const navList = nav?.querySelector('ul');
+  // Botón de menú de la barra (no el close del overlay): el primero está en
+  // .header__container; el del menú mobile vive dentro de .header__nav-menu.
+  const hamb = header.querySelector(':scope > .header__container > .header__hamb');
 
   let raf = 0;
   let settleTimer = 0;
@@ -107,6 +110,28 @@ export const headerTheme = () => {
     if (surface) header.dataset.surface = surface;
     else delete header.dataset.surface;
 
+    // El hamburger sólo existe en mobile/tablet. Sobre coral pasa a negro,
+    // salvo que caiga encima de una foto: ahí el coral es el que contrasta.
+    // Se evalúa aparte del logo porque pueden estar sobre fondos distintos.
+    if (hamb && !desktop.matches) {
+      const hb = hamb.getBoundingClientRect();
+      const hcy = hb.top + hb.height / 2;
+      const onMedia = [hb.left + 8, hb.left + hb.width / 2, hb.right - 8].some((x) =>
+        isMedia(behindAt(x, hcy)),
+      );
+      // Igual que el logo: el cambio de tema espera a que la cortina cubra el
+      // borde superior del botón, no su centro.
+      const hambSection =
+        behindAt(hb.left + hb.width / 2, hb.top + 2)?.closest(LIGHT_SECTIONS) ?? null;
+      const hambDark = !!hambSection?.classList.contains('skills-intro-dark');
+      header.classList.toggle(
+        'header--hamb-on-light',
+        !!hambSection && !hambDark && !onMedia,
+      );
+    } else {
+      header.classList.remove('header--hamb-on-light');
+    }
+
     // ── Tema sobre imagen ───────────────────────────────────────────
     // El nav se evalúa en su propia caja: si cualquier link cae sobre una
     // foto, toda la fila pasa a tema oscuro con sombra. El logo se evalúa
@@ -127,13 +152,29 @@ export const headerTheme = () => {
 
     if (logo) {
       const lr = logo.getBoundingClientRect();
-      // En Skills el logo queda sobre el humo negro o sobre la foto negra de la
-      // sala: se mantiene siempre en su estado blanco con el punto coral, incluso
-      // cuando el nav ya pasó a negro sobre el coral.
+      // Sólo una foto real detrás del logo justifica el blanco con sombra.
+      // Antes se forzaba en toda la sección Skills y el drop-shadow, recortado
+      // por el overflow del contenedor, se veía como una caja oscura sobre coral.
       header.classList.toggle(
         'header--logo-on-media',
-        onSkills || isMedia(behindAt(lr.left + lr.width / 2, cy)),
+        isMedia(behindAt(lr.left + lr.width / 2, cy)),
       );
+      // El tema del logo se decide por su borde superior, no por el centro del
+      // header: así pasa a blanco recién cuando la cortina de Skills lo cubre
+      // entero, no cuando ya cubrió la mitad.
+      const logoSection =
+        behindAt(lr.left + lr.width / 2, lr.top + 2)?.closest(LIGHT_SECTIONS) ?? null;
+      // El pin sigue activo después de que el humo se fue. skills-smoke-faded
+      // marca ese tramo para que el logo vuelva a negro sobre la sala coral.
+      const smokeVisible =
+        !!logoSection?.classList.contains('skills-smoke-active') &&
+        !logoSection.classList.contains('skills-smoke-faded');
+      const logoDark =
+        !!logoSection?.classList.contains('skills-intro-dark') || smokeVisible;
+      header.classList.toggle('header--logo-light', !!logoSection && !logoDark);
+      // Sobre el humo de Skills el logo sigue blanco para no perderse, pero
+      // sin drop-shadow (el recorte del contenedor lo volvía una caja).
+      header.classList.toggle('header--logo-on-smoke', onSkills && smokeVisible);
     }
   };
 

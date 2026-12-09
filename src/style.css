@@ -336,6 +336,7 @@ header:focus-within {
   gap: 10px;
   cursor: pointer;
   border-radius: 50%;
+  transition: border-color 0.3s ease;
 }
 
 .header__hamb-line1,
@@ -634,6 +635,31 @@ header:focus-within {
   .header--on-light .header__logo-img {
     filter: brightness(0);
   }
+
+  /* Botón de menú sobre coral: coral sobre coral no se ve. headerTheme.js
+     activa esta clase sólo si el botón no está encima de una foto. */
+  .header--hamb-on-light .header__hamb-line1,
+  .header--hamb-on-light .header__hamb-line2 {
+    background-color: var(--bg-color);
+  }
+
+  .header--hamb-on-light .header__hamb > .header__container-hamb {
+    border-color: color-mix(in srgb, var(--bg-color) 30%, transparent);
+  }
+}
+
+/* Sobre el humo de Skills el logo va blanco para no perderse, pero sin
+   drop-shadow: el overflow del contenedor lo recortaría como una caja oscura.
+   Va antes que la regla de media para que, si hay una foto real debajo, gane
+   el blanco con sombra. */
+.header--logo-on-smoke .header__logo-img {
+  filter: none;
+}
+
+/* El logo sigue en negro mientras la cortina de Skills no cubrió su borde
+   superior; el switch lo calcula headerTheme.js con el top del logo. */
+.header--logo-light .header__logo-img {
+  filter: brightness(0);
 }
 
 /* La foto manda sobre el tema de sección: si el logo cae sobre una imagen,
