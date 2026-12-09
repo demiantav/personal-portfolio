@@ -43,10 +43,9 @@ export const pageLoad = ({ onReady } = {}) => {
   const $burble = document.querySelector('.item__burble');
   const $burbleSpan = document.querySelector('.item__burble span');
   const $frame = document.querySelector('.preloader__frame rect');
-  const $cover = document.querySelector('.preloader__cover');
   const $phrases = gsap.utils.toArray('.thread-phrase');
-  // titular spliteado para su entrada por letras (sin autoSplit: la intro es
-  // pura transform/opacity, y así eliminamos cualquier re-split a mitad de ella)
+  // El titular del hero se revela por caracteres dentro del portal. Sin máscaras:
+  // el hueco del preloader ya hace de máscara y evita los recortes del tracking.
   const titleSplit = SplitText.create('.zoom-effect', { type: 'chars' });
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -175,43 +174,49 @@ export const pageLoad = ({ onReady } = {}) => {
 
   // revelado del hero (compartido por las dos ramas)
   const revealHero = (at) => {
+    // El portal abre el hero; el titular se condensa desde el hueco: las letras
+    // del centro aparecen primero y las de los extremos terminan de acomodarse.
     tl.from(
       titleSplit.chars,
       {
-        // 1️⃣ TITULAR: vuela a su lugar desde la derecha, en orden aleatorio
-        xPercent: 'random(80, 180)',
-        yPercent: 'random(-60, 60)',
-        rotation: 'random(-30, 30)',
         autoAlpha: 0,
+        yPercent: 55,
+        scale: 0.94,
+        rotation: (i) => (i % 2 === 0 ? -1.2 : 1.2),
+        transformOrigin: '50% 80%',
+        duration: 1.0,
+        ease: 'power4.out',
+        stagger: { each: 0.04, from: 'center' },
         force3D: true,
-        stagger: { each: 0.025, from: 'random' },
-        ease: 'power2.out',
-        duration: 0.85,
       },
-      at,
+      at + 0.3,
     );
-    const titleFly = tl.recent();
-    tl.from(
-      '.main__container-titles .hero-subtitle__item',
+
+    // El subtítulo se justifica de derecha a izquierda, como un caption.
+    const subtitles = '.main__container-titles .hero-subtitle__item';
+    gsap.set(subtitles, { clipPath: 'inset(0% 0% 0% 100%)', x: 10 });
+    tl.to(
+      subtitles,
       {
-        opacity: 0,
-        yPercent: 100,
-        stagger: 0.08,
-        ease: 'power3.inOut',
-        duration: 0.65,
+        clipPath: 'inset(0% 0% 0% 0%)',
+        x: 0,
+        duration: 0.7,
+        ease: 'power4.out',
+        stagger: 0.12,
       },
-      titleFly.startTime() + 0.25,
+      at + 0.55,
     );
+
     tl.from(
       [$hamb, $logo, $menu_full_page],
       {
-        opacity: 0,
-        yPercent: 350,
+        autoAlpha: 0,
+        yPercent: 24,
         stagger: 0.05,
-        ease: 'power3.inOut',
-        duration: 0.68,
+        ease: 'power3.out',
+        duration: 0.55,
       },
-      titleFly.startTime() + 0.95,
+      at + 1.0,
     );
   };
 
@@ -230,7 +235,6 @@ export const pageLoad = ({ onReady } = {}) => {
     tl.call(primeHeroEnvironment, [], 0.25);
     tl.to($containerblue, { autoAlpha: 0, duration: 0.4 }, 0.3);
     tl.call(startHeroEnvironment, [], 0.35);
-    revealHero(0.5);
     return;
   }
 
@@ -365,29 +369,28 @@ export const pageLoad = ({ onReady } = {}) => {
   // las frases se retraen hacia el hilo
   tl.call(() => phrases.forEach((_, i) => deactivate(i)), [], countEnd + 0.65);
 
-  // el disco crece desde la burbuja y se convierte en el sitio
-  const maxR = Math.hypot(window.innerWidth, window.innerHeight) * 1.05;
+  // El bubble se abre como portal: el coral del loading se corre y deja ver
+  // el hero que ya está vivo detrás (humo, esporas y titular preparados).
+  const maxR = Math.hypot(window.innerWidth, window.innerHeight) * 1.08;
+  const portalStart = countEnd + 0.8;
+  const portalEnd = portalStart + 1.05;
+
   tl.to(
-    $cover,
-    { '--cover-r': `${maxR}px`, duration: 0.9, ease: 'power2.inOut' },
-    countEnd + 0.9,
+    $containerblue,
+    { '--portal-r': `${maxR}px`, duration: 1.05, ease: 'power3.inOut' },
+    portalStart,
   );
-  tl.to($burbleSpan, { autoAlpha: 0, duration: 0.3 }, countEnd + 0.9);
-  tl.to($cover, { backgroundColor: '#080707', duration: 0.4 }, countEnd + 1.5);
+  tl.to($burbleSpan, { autoAlpha: 0, duration: 0.25 }, portalStart);
 
-  // ⚙️ setup + medición con el disco ya cubriendo la escena (invisible)
-  tl.call(runHeavySetup, [], countEnd + 1.6);
+  // La máscara deja el preloader transparente; se oculta al final.
+  tl.set($containerblue, { autoAlpha: 0 }, portalEnd);
 
-  // El humo y las esporas ya están simulando detrás del disco: entran con el
-  // fade, no después del titular. El tween de entrada vive en cada efecto, así
-  // no estira el timeline ni retrasa el desbloqueo del scroll.
-  tl.call(primeHeroEnvironment, [], countEnd + 1.45);
-  tl.call(startHeroEnvironment, [], countEnd + 1.8);
+  // Setup/layout antes de que el portal muestre el hero.
+  tl.call(runHeavySetup, [], portalStart - 0.25);
+  tl.call(primeHeroEnvironment, [], portalStart - 0.2);
+  tl.call(startHeroEnvironment, [], portalStart + 0.05);
 
-  // handoff: el preloader se desvanece revelando el sitio (mismo negro)
-  tl.to($containerblue, { autoAlpha: 0, duration: 0.5 }, countEnd + 1.8);
-
-  revealHero(countEnd + 2.0);
+  revealHero(portalStart);
 };
 
 // ADN compartido de títulos de sección: ráfaga caótica de letras con máscara.

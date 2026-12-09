@@ -123,6 +123,8 @@
       /* Loading Screen */
 
       .preloader {
+        --portal-r: 0px;
+        --portal-feather: clamp(48px, 9vmin, 140px);
         background-color: var(--primary-color);
         position: fixed;
         z-index: 111111;
@@ -134,6 +136,22 @@
         pointer-events: none;
         clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
         bottom: 0;
+        /* El portal: transparente dentro del círculo que crece desde el bubble,
+           opaco fuera. El hero detrás queda vivo a través del hueco. */
+        -webkit-mask-image: radial-gradient(
+          circle at 50% 100%,
+          transparent calc(var(--portal-r) - var(--portal-feather)),
+          #000 var(--portal-r)
+        );
+        mask-image: radial-gradient(
+          circle at 50% 100%,
+          transparent calc(var(--portal-r) - var(--portal-feather)),
+          #000 var(--portal-r)
+        );
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-size: 100% 100%;
+        mask-size: 100% 100%;
       }
 
       .preloader__internal__box {
@@ -174,7 +192,14 @@
         initial-value: 0px;
       }
 
+      @property --portal-r {
+        syntax: '<length>';
+        inherits: true;
+        initial-value: 0px;
+      }
+
       .preloader__cover {
+        display: none;
         position: absolute;
         inset: 0;
         z-index: 2;
