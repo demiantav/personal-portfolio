@@ -74,7 +74,10 @@ export const drawEye = (ctx, eye, cx, cy, R, look = {}, color = signalRed()) => 
   ctx.fill();
 
   ctx.save();
-  almond(ctx, rx, ry, shape);
+  // El clip va un poco más grande que el cuerpo: con el mismo path, el
+  // anti-aliasing del clip deja un anillo rojo tenue en el borde al borrar
+  // con destination-out (se nota en ojos chicos de alta densidad).
+  almond(ctx, rx * 1.06, ry * 1.06, shape);
   ctx.clip();
   // Tapas transparentes: borran el rojo y dejan ver el humo detrás.
   ctx.globalCompositeOperation = 'destination-out';

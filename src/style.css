@@ -1880,7 +1880,10 @@ canvas {
 
   .card-title {
     font-size: var(--step-3);
-    letter-spacing: -6px;
+    /* Tracking proporcional: -6px fijos se volvían ilegibles cuando la card
+       y el font-size bajan en resoluciones chicas. -0.12em equivale a los
+       -6px de desktop y afloja en mobile/tablet. */
+    letter-spacing: -0.12em;
   }
 
   p {
