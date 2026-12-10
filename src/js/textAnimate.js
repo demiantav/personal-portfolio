@@ -421,9 +421,23 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
 
   const countEnd = countStart + COUNT_DURATION;
 
-  // El setup de secciones se crea con el coral todavía opaco: cualquier reflow
-  // o pin queda oculto y el portal abre sin layout pendiente.
-  if (onSections) tl.call(onSections, [], countEnd);
+  // El pin del hero y el setup de secciones se ejecutan con la pantalla quieta:
+  // la timeline se pausa en el 100 % y sigue cuando el setup termina. Así los
+  // picos de ScrollTrigger no caen sobre la salida ni sobre el portal, y el
+  // spacer del hero ya existe cuando se miden los triggers de abajo.
+  let sectionsResumed = false;
+  const resumeAfterSections = () => {
+    if (sectionsResumed) return;
+    sectionsResumed = true;
+    tl.play();
+  };
+  tl.addPause(countEnd, () => {
+    runHeavySetup();
+    if (onSections) onSections(resumeAfterSections);
+    else resumeAfterSections();
+    // Fallback: si un init falla, no dejar la intro clavada.
+    setTimeout(resumeAfterSections, 1800);
+  });
 
   // ── CONTADOR ──
   tl.to(
@@ -522,7 +536,8 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
 
   // Setup/layout antes de que el portal muestre el hero. Se corre con el
   // cierre ya terminado para que el hitch no pise la retracción del marco.
-  tl.call(runHeavySetup, [], portalStart - 0.15);
+  // El pin del hero ya se creó al terminar el conteo (runHeavySetup), antes de
+  // medir las secciones. Acá solo se prepara el ambiente para el portal.
   tl.call(primeHeroEnvironment, [], portalStart - 0.1);
   tl.call(startHeroEnvironment, [], portalStart + 0.05);
 

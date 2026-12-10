@@ -67,7 +67,7 @@ document.fonts?.ready.then(() => refreshTriggers());
 // Setup de las secciones troceado. Se dispara desde la intro en cuanto termina
 // el conteo, con el coral todavía opaco: el layout y los pins quedan listos
 // antes de que el hero se muestre y ningún reflow aparece en pantalla.
-const runSectionSetup = () => {
+const runSectionSetup = (onDone) => {
   const sectionSetup = [
     animateSectionText,
     () => {
@@ -101,6 +101,7 @@ const runSectionSetup = () => {
     }
     const triggers = ScrollTrigger.getAll().filter((t) => !isHeroPin(t));
     let nextTrigger = 0;
+    const finish = typeof onDone === 'function' ? onDone : () => {};
     const refresh = () => {
       const refreshStart = performance.now();
       while (
@@ -111,6 +112,7 @@ const runSectionSetup = () => {
         nextTrigger += 1;
       }
       if (nextTrigger < triggers.length) requestAnimationFrame(refresh);
+      else finish();
     };
     requestAnimationFrame(refresh);
   };
