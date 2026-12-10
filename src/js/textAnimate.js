@@ -29,7 +29,7 @@ const markIntroDone = () => {
   while (introDoneCallbacks.length) introDoneCallbacks.shift()();
 };
 
-export const pageLoad = ({ onReady } = {}) => {
+export const pageLoad = ({ onReady, onSections } = {}) => {
   // 🔒 Bloquear scroll al inicio
   document.body.classList.add('no-scroll');
 
@@ -54,7 +54,8 @@ export const pageLoad = ({ onReady } = {}) => {
   const $pct = document.querySelector('.item__name__porcentage');
   const $burble = document.querySelector('.item__burble');
   const $burbleSpan = document.querySelector('.item__burble span');
-  const $frame = document.querySelector('.preloader__frame rect');
+  const $frameSvg = document.querySelector('.preloader__frame');
+  const $frameSides = gsap.utils.toArray('.preloader__frame-side');
   const $phrases = gsap.utils.toArray('.thread-phrase');
   const $title = document.querySelector('.zoom-effect');
   // El titular se disuelve desde el humo en un canvas WebGL y termina en el DOM
@@ -70,10 +71,62 @@ export const pageLoad = ({ onReady } = {}) => {
     if (document.readyState === 'complete') prepareTitle();
     else window.addEventListener('load', prepareTitle, { once: true });
   }
-  const COUNT_DURATION = 3.9;
+  const COUNT_DURATION = 3.7;
   // Longitud de hilo ya recorrida al 0% (respiro respecto del %)
   const THREAD_BASE = 0.25;
   const progress = { v: 0 };
+  // El marco nace cuando el % ya aterrizó y frena largo antes del bubble.
+  const FRAME_START = 0.35;
+  const FRAME_DURATION = 1.0;
+
+  // El marco son dos recorridos espejados que arrancan en el centro del borde
+  // superior (debajo del número) y terminan sobre el borde inferior, a los
+  // costados del bubble: el marco queda casi cerrado y el bubble encaja en el
+  // hueco. Se genera en píxeles reales (viewBox = tamaño del SVG) para que los
+  // radios y el gap no se deformen con el aspect ratio y respondan al bubble.
+  const buildFrameGeometry = () => {
+    const box = $frameSvg.getBoundingClientRect();
+    const w = box.width;
+    const h = box.height;
+    if (!w || !h) return;
+
+    $frameSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    const r = Math.min(48, w / 2, h / 2);
+    const edge = 0.5;
+    const cx = w / 2;
+    const bottom = h - edge;
+
+    // La columna central no está transformada: sirve como referencia aunque el
+    // bubble esté entrando con un translateY.
+    const itemRect = $burble.parentElement.getBoundingClientRect();
+    const bubbleCx = itemRect.left + itemRect.width / 2 - box.left;
+    const bubbleHalf = $burble.offsetWidth / 2;
+    const pad = Math.max(14, Math.min(28, w * 0.02));
+    const cornerPad = r + Math.max(16, w * 0.015);
+
+    // en pantallas angostas el bubble puede comerse el borde inferior: el
+    // trazo frena antes de la esquina en vez de cruzar el radio.
+    let gapLeft = bubbleCx - bubbleHalf - pad;
+    let gapRight = bubbleCx + bubbleHalf + pad;
+    gapLeft = Math.min(Math.max(gapLeft, cornerPad), cx - 8);
+    gapRight = Math.max(Math.min(gapRight, w - cornerPad), cx + 8);
+
+    const [left, right] = $frameSides;
+    left.setAttribute(
+      'd',
+      `M ${cx} ${edge} H ${r} A ${r} ${r} 0 0 0 ${edge} ${r} V ${h - r} A ${r} ${r} 0 0 0 ${r} ${bottom} H ${gapLeft}`,
+    );
+    right.setAttribute(
+      'd',
+      `M ${cx} ${edge} H ${w - r} A ${r} ${r} 0 0 1 ${w - edge} ${r} V ${h - r} A ${r} ${r} 0 0 1 ${w - r} ${bottom} H ${gapRight}`,
+    );
+  };
+
+  buildFrameGeometry();
+  // La intro dura unos segundos: si cambia el viewport (rotación, barra del
+  // navegador) se recalcula la geometría conservando el progreso del dibujo.
+  window.addEventListener('resize', buildFrameGeometry);
 
   // Cada palabra se divide en letras con máscara: los caracteres se recortan y
   // emergen desde el borde cercano al hilo ("desde adentro hacia afuera")
@@ -102,7 +155,7 @@ export const pageLoad = ({ onReady } = {}) => {
       {
         xPercent: 0,
         autoAlpha: 1,
-        duration: 0.45,
+        duration: 0.4,
         delay,
         ease: 'power3.out',
         stagger: { each: 0.03 },
@@ -114,7 +167,7 @@ export const pageLoad = ({ onReady } = {}) => {
       {
         xPercent: 0,
         autoAlpha: 1,
-        duration: 0.45,
+        duration: 0.4,
         delay,
         ease: 'power3.out',
         stagger: { each: 0.03 },
@@ -128,14 +181,14 @@ export const pageLoad = ({ onReady } = {}) => {
     gsap.to(phrase.left, {
       xPercent: OUT.left,
       autoAlpha: 0,
-      duration: 0.28,
+      duration: 0.24,
       ease: 'power3.in',
       stagger: { each: 0.02, from: 'end' },
     });
     gsap.to(phrase.right, {
       xPercent: OUT.right,
       autoAlpha: 0,
-      duration: 0.28,
+      duration: 0.24,
       ease: 'power3.in',
       stagger: { each: 0.02, from: 'end' },
     });
@@ -147,38 +200,29 @@ export const pageLoad = ({ onReady } = {}) => {
     gsap.set(right, { xPercent: OUT.right, autoAlpha: 0 });
   });
 
-  // Refresh individual diferido: el global mide con el pin revertido y
-  // corrompe starts; el individual mide contra el layout real. Se corre fuera
-  // del frame crítico del handoff (120ms) y una sola vez.
-  let refreshTimeout;
-  const debouncedRefresh = () => {
-    clearTimeout(refreshTimeout);
-    refreshTimeout = setTimeout(() => {
-      ScrollTrigger.getAll().forEach((t) => t.refresh());
-    }, 120);
-  };
-
-  // ⚙️ Setup pesado: crear triggers + medir. Se dispara con el cover ya opaco
-  // y las animaciones visibles del preloader terminadas, para que no compita
-  // con la entrada del titular.
+  // Setup del hero con el coral todavía opaco. onReady devuelve el trigger del
+  // pin; se refresca solo ese (los triggers de secciones ya se midieron y
+  // refrescaron troceados en onSections).
   const runHeavySetup = () => {
     window.scrollTo(0, 0);
-    onReady?.(); // triggers con layout real, nunca contra el doc colapsado
-    debouncedRefresh();
+    const trigger = onReady?.();
+    trigger?.refresh?.();
   };
 
   const tl = gsap.timeline({
     onComplete: () => {
       // 🔓 Desbloquear scroll recién AL TERMINAR toda la secuencia
       document.body.classList.remove('no-scroll');
+      window.removeEventListener('resize', buildFrameGeometry);
       markIntroDone(); // libera los refreshes globales encolados
     },
   });
 
-  // etiquetas con máscara: las de arriba entran desde arriba, las de abajo desde abajo
+  // etiquetas con máscara: la entrada es por bloque (blur + rise, como el
+  // subtítulo del hero); la salida sigue siendo letra por letra arriba/abajo.
   const labels = gsap.utils.toArray('.item__name').map((el, i) => {
-    const split = SplitText.create(el, { type: 'chars', mask: 'lines' });
-    return { chars: split.chars, top: i % 2 === 0 };
+    const split = SplitText.create(el, { type: 'chars,lines', mask: 'lines' });
+    return { el, chars: split.chars, top: i % 2 === 0 };
   });
 
   // El ambiente tiene su propio arranque: `prime()` lo deja simulando detrás del
@@ -289,72 +333,97 @@ export const pageLoad = ({ onReady } = {}) => {
     $thread.style.setProperty('--p', 100);
     $pct.textContent = '100';
     activate(phrases.length - 1, { instant: true });
-    gsap.set($frame, { attr: { 'stroke-dashoffset': 0 } });
+    gsap.set($frameSides, { attr: { 'stroke-dashoffset': 0 } });
     gsap.set([$rail, $dot], { autoAlpha: 1 });
     gsap.set($pct, { autoAlpha: 1 });
     gsap.set($burble, { autoAlpha: 1 });
-    labels.forEach(({ chars }) => gsap.set(chars, { yPercent: 0, autoAlpha: 1 }));
+    labels.forEach(({ el, chars }) => {
+      gsap.set(chars, { yPercent: 0, autoAlpha: 1 });
+      gsap.set(el, { autoAlpha: 1, y: 0, filter: 'none' });
+    });
 
     tl.call(runHeavySetup, [], 0.2);
     tl.call(primeHeroEnvironment, [], 0.25);
+    if (onSections) tl.call(onSections, [], 0.3);
     tl.to($containerblue, { autoAlpha: 0, duration: 0.4 }, 0.3);
     tl.call(startHeroEnvironment, [], 0.35);
     return;
   }
 
   // ── estado inicial de la entrada ──
-  gsap.set($pct, { scale: 0.6, autoAlpha: 0 });
+  gsap.set($pct, { scale: 0.4, y: 8, autoAlpha: 0 });
   gsap.set($burble, { y: 260, autoAlpha: 0 });
   gsap.set([$rail, $dot], { autoAlpha: 0 });
-  labels.forEach(({ chars, top }) =>
-    gsap.set(chars, { yPercent: top ? -120 : 120, autoAlpha: 0 }),
-  );
+  // Las letras de los labels esperan debajo de su máscara; las revela el tween
+  // de entrada y la salida sigue moviéndolas letra por letra.
+  labels.forEach(({ el, chars }) => {
+    gsap.set(el, { autoAlpha: 1, y: 0, filter: 'none' });
+    gsap.set(chars, { yPercent: 120, autoAlpha: 1 });
+  });
   $thread.style.setProperty('--p', 0);
 
   const markers = $phrases.map((el) => Number(el.dataset.at));
   let nextSwap = 1;
 
-  // ── ENTRADA (0 → 1.45s) ──
-  tl.fromTo(
-    $frame,
-    { attr: { 'stroke-dashoffset': 1 } },
-    { attr: { 'stroke-dashoffset': 0 }, duration: 0.9, ease: 'power2.inOut' },
-    0,
+  // ── ENTRADA (0 → 2.15s) ──
+  // El % aparece primero: es el origen del marco. Cuando aterriza, los dos
+  // recorridos salen del centro del borde superior, corren por cada lateral y
+  // frenan largo antes de tocar el bubble (power3.out). Recién al completarse
+  // las líneas entran los 4 subtítulos, con el blur+rise del subtítulo del hero.
+  tl.to(
+    $pct,
+    { scale: 1, y: 0, autoAlpha: 1, duration: 0.55, ease: 'back.out(2)' },
+    0.08,
   );
-  labels.forEach(({ chars }, i) => {
+  tl.to($burble, { y: 0, autoAlpha: 1, duration: 0.5, ease: 'back.out(1.2)' }, 0.1);
+  tl.to(
+    $frameSides,
+    { attr: { 'stroke-dashoffset': 0 }, duration: FRAME_DURATION, ease: 'power3.out' },
+    FRAME_START,
+  );
+
+  // Los 4 labels arrancan juntos apenas termina el marco y las letras suben
+  // en cascada corta, con un ease más frontal para que el reveal no se demore.
+  labels.forEach(({ chars }) => {
     tl.to(
       chars,
       {
         yPercent: 0,
-        autoAlpha: 1,
-        duration: 0.6,
-        ease: 'back.out(1.4)',
-        stagger: { each: 0.02 },
+        duration: 0.7,
+        ease: 'power4.out',
+        stagger: { each: 0.018, from: 'start' },
       },
-      0.2 + i * 0.08,
+      1.4,
     );
   });
-  tl.to($pct, { scale: 1, autoAlpha: 1, duration: 0.4, ease: 'back.out(2)' }, 0.45);
-  tl.to($burble, { y: 0, autoAlpha: 1, duration: 0.6, ease: 'back.out(1.2)' }, 0.6);
 
-  // el hilo y la bola entran en su propio beat (no antes que el resto)
-  tl.to([$rail, $dot], { autoAlpha: 1, duration: 0.2, ease: 'power1.out' }, 0.85);
+  // el hilo ya arranca a bajar un instante antes de hacerse visible: cuando
+  // aparece, ya está en movimiento y no queda un frame estático.
+  tl.to([$rail, $dot], { autoAlpha: 1, duration: 0.15, ease: 'power1.out' }, 0.85);
 
+  const countStart = 1.55;
   const drop = { v: 0 };
+  // El descenso acompaña todo el tramo hasta que arranca el conteo: no frena
+  // en el 25 % ni espera a los labels. El conteo lo releva sin salto y la
+  // velocidad se mantiene constante.
   tl.to(
     drop,
     {
       v: THREAD_BASE * 100,
-      duration: 0.55,
-      ease: 'power3.out',
+      duration: countStart - 0.78,
+      ease: 'none',
       onUpdate: () => $thread.style.setProperty('--p', drop.v),
     },
-    0.9,
+    0.78,
   );
-  tl.call(() => activate(0), [], 0.98);
+  // la primera frase emerge ya con el hilo en movimiento y viaja con la punta.
+  tl.call(() => activate(0), [], 0.95);
 
-  const countStart = 1.45;
   const countEnd = countStart + COUNT_DURATION;
+
+  // El setup de secciones se crea con el coral todavía opaco: cualquier reflow
+  // o pin queda oculto y el portal abre sin layout pendiente.
+  if (onSections) tl.call(onSections, [], countEnd);
 
   // ── CONTADOR ──
   tl.to(
@@ -373,7 +442,7 @@ export const pageLoad = ({ onReady } = {}) => {
         // swaps por cruce de porcentaje (data-at)
         while (nextSwap < markers.length && v >= markers[nextSwap]) {
           deactivate(nextSwap - 1);
-          activate(nextSwap, { delay: 0.18 });
+          activate(nextSwap, { delay: 0.06 });
           nextSwap += 1;
         }
       },
@@ -392,24 +461,26 @@ export const pageLoad = ({ onReady } = {}) => {
         return burbleRect.top + burbleRect.height / 2 - (dotRect.top + dotRect.height / 2);
       },
       autoAlpha: 0,
-      duration: 0.5,
+      duration: 0.3,
       ease: 'power2.in',
     },
     countEnd + 0.02,
   );
 
   // impacto: la burbuja hace un pulso al recibir el punto
-  tl.to($burble, { scale: 1.06, duration: 0.18, ease: 'power2.out' }, countEnd + 0.45).to(
+  tl.to($burble, { scale: 1.06, duration: 0.15, ease: 'power2.out' }, countEnd + 0.3).to(
     $burble,
-    { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.4)' },
-    countEnd + 0.63,
+    { scale: 1, duration: 0.4, ease: 'elastic.out(1, 0.4)' },
+    countEnd + 0.45,
   );
 
-  // el marco se des-dibuja
+  // El marco se cierra con la misma inercia que la apertura: sale rápido de
+  // los costados del bubble y frena al llegar al número. Termina antes de que
+  // el portal empiece a comerse el coral.
   tl.to(
-    $frame,
-    { attr: { 'stroke-dashoffset': 1 }, duration: 0.8, ease: 'power2.inOut' },
-    countEnd + 0.6,
+    $frameSides,
+    { attr: { 'stroke-dashoffset': 1 }, duration: 0.7, ease: 'power3.out' },
+    countEnd + 0.1,
   );
 
   // los labels se retiran (arriba hacia arriba, abajo hacia abajo)
@@ -423,25 +494,25 @@ export const pageLoad = ({ onReady } = {}) => {
         ease: 'power3.in',
         stagger: { each: 0.015 },
       },
-      countEnd + 0.55 + i * 0.05,
+      countEnd + 0.2 + i * 0.05,
     );
   });
 
-  // el % se achica y se va
-  tl.to($pct, { scale: 0.6, autoAlpha: 0, duration: 0.4, ease: 'power3.in' }, countEnd + 0.6);
+  // El % espera a que las líneas hayan vuelto: recién ahí se suelta el número.
+  tl.to($pct, { scale: 0.6, autoAlpha: 0, duration: 0.3, ease: 'power3.in' }, countEnd + 0.8);
 
   // las frases se retraen hacia el hilo
-  tl.call(() => phrases.forEach((_, i) => deactivate(i)), [], countEnd + 0.65);
+  tl.call(() => phrases.forEach((_, i) => deactivate(i)), [], countEnd + 0.5);
 
   // El bubble se abre como portal: el coral del loading se corre y deja ver
   // el hero que ya está vivo detrás (humo, esporas y titular preparados).
   const maxR = Math.hypot(window.innerWidth, window.innerHeight) * 1.08;
-  const portalStart = countEnd + 0.8;
-  const portalEnd = portalStart + 1.05;
+  const portalStart = countEnd + 0.9;
+  const portalEnd = portalStart + 1.0;
 
   tl.to(
     $containerblue,
-    { '--portal-r': `${maxR}px`, duration: 1.05, ease: 'power3.inOut' },
+    { '--portal-r': `${maxR}px`, duration: 1.0, ease: 'power3.inOut' },
     portalStart,
   );
   tl.to($burbleSpan, { autoAlpha: 0, duration: 0.25 }, portalStart);
@@ -449,9 +520,10 @@ export const pageLoad = ({ onReady } = {}) => {
   // La máscara deja el preloader transparente; se oculta al final.
   tl.set($containerblue, { autoAlpha: 0 }, portalEnd);
 
-  // Setup/layout antes de que el portal muestre el hero.
-  tl.call(runHeavySetup, [], portalStart - 0.25);
-  tl.call(primeHeroEnvironment, [], portalStart - 0.2);
+  // Setup/layout antes de que el portal muestre el hero. Se corre con el
+  // cierre ya terminado para que el hitch no pise la retracción del marco.
+  tl.call(runHeavySetup, [], portalStart - 0.15);
+  tl.call(primeHeroEnvironment, [], portalStart - 0.1);
   tl.call(startHeroEnvironment, [], portalStart + 0.05);
 
   revealHero(portalStart);

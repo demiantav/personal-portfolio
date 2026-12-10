@@ -71,4 +71,8 @@ export function initHeroZoomTransition() {
     },
     0.28,
   );
+
+  // Se expone para poder excluirlo de los refreshes que corren con el hero ya
+  // visible: refrescar el pin revierte el pin por un frame y se ve un flash.
+  return tl.scrollTrigger;
 }

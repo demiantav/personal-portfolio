@@ -106,11 +106,15 @@
       }
 
       body.no-scroll {
+        /* Sin position: fixed: el documento queda en flujo y el desbloqueo no
+           reflowea el pin del hero (eso causaba un flash negro de 1 frame). */
         overflow: hidden;
-        position: fixed;
-        width: 100%;
-        height: 100%;
         touch-action: none;
+        overscroll-behavior: none;
+      }
+
+      html:has(body.no-scroll) {
+        overflow: hidden;
       }
 
       .flex--row {
@@ -178,11 +182,12 @@
         z-index: 0;
       }
 
-      .preloader__frame rect {
+      .preloader__frame path {
         fill: none;
         stroke: #1a1717;
         stroke-width: 1;
         stroke-dasharray: 1;
+        stroke-linecap: round;
       }
 
       /* disco oscuro que crece desde la burbuja y se convierte en el sitio */
@@ -235,6 +240,9 @@
         top: 1rem;
         background-color: var(--primary-color);
         padding: 0 1rem;
+        /* Oculta el 0 hasta que arranca la entrada: si no, se ve el valor
+           estático en el primer paint antes de que GSAP tome el control. */
+        opacity: 0;
       }
 
       .item__burble {
@@ -321,12 +329,13 @@
       }
 
       .item__name__line.is-cut .thread__rail {
+        /* el hilo se recoge hacia arriba (hacia el %) mientras el punto cae */
         transform: scaleY(0);
-        transform-origin: bottom center;
+        transform-origin: top center;
         opacity: 0;
         transition:
-          transform 0.35s cubic-bezier(0.7, 0, 0.84, 0),
-          opacity 0.25s ease-out;
+          transform 0.4s cubic-bezier(0.7, 0, 0.84, 0),
+          opacity 0.12s ease-out 0.3s;
       }
 
       .thread__dot {
@@ -1107,13 +1116,14 @@
 
     <div class="preloader">
       <svg class="preloader__frame" aria-hidden="true">
-        <rect
-          x="0.5"
-          y="0.5"
-          width="100%"
-          height="100%"
-          rx="48"
-          ry="48"
+        <path
+          class="preloader__frame-side preloader__frame-side--left"
+          pathLength="1"
+          vector-effect="non-scaling-stroke"
+          stroke-dashoffset="1"
+        />
+        <path
+          class="preloader__frame-side preloader__frame-side--right"
           pathLength="1"
           vector-effect="non-scaling-stroke"
           stroke-dashoffset="1"
@@ -1142,15 +1152,15 @@
                 <span class="thread-phrase__left">Hey</span>
                 <span class="thread-phrase__right">You</span>
               </div>
-              <div class="thread-phrase" data-at="22">
+              <div class="thread-phrase" data-at="19">
                 <span class="thread-phrase__left">Don’t</span>
                 <span class="thread-phrase__right">Go</span>
               </div>
-              <div class="thread-phrase" data-at="48">
+              <div class="thread-phrase" data-at="50">
                 <span class="thread-phrase__left">One</span>
                 <span class="thread-phrase__right">Second</span>
               </div>
-              <div class="thread-phrase" data-at="70">
+              <div class="thread-phrase" data-at="81">
                 <span class="thread-phrase__left">Just</span>
                 <span class="thread-phrase__right">Breathe</span>
               </div>
@@ -1160,7 +1170,7 @@
           <div class="item__burble"><span>2026</span></div>
         </div>
         <div class="preloader__internal__box__item">
-          <p class="item__name">Frontend Developer</p>
+          <p class="item__name">Creative Developer</p>
           <p class="item__name">Available worldwide</p>
         </div>
       </div>
