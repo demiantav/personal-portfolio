@@ -92,7 +92,7 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
 
     $frameSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
 
-    const r = Math.min(48, w / 2, h / 2);
+    const r = Math.min(48, w * 0.1, h / 2);
     const edge = 0.5;
     const cx = w / 2;
     const bottom = h - edge;
@@ -102,7 +102,9 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
     const itemRect = $burble.parentElement.getBoundingClientRect();
     const bubbleCx = itemRect.left + itemRect.width / 2 - box.left;
     const bubbleHalf = $burble.offsetWidth / 2;
-    const pad = Math.max(14, Math.min(28, w * 0.02));
+    // 16px mínimos de aire entre el tramo y la burbuja en mobile; escala hasta
+    // 28px en desktop. El clamp acompaña el tamaño responsive de la burbuja.
+    const pad = Math.max(16, Math.min(28, w * 0.03));
     const cornerPad = r + Math.max(16, w * 0.015);
 
     // en pantallas angostas el bubble puede comerse el borde inferior: el
