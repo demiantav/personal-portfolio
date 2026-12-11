@@ -578,12 +578,13 @@ export const processEyes = () => {
     // Cierre: se adelanta apenas respecto del gesto de apertura, así los ojos
     // abren cerca del final pero no se quedan grandes durante el resto.
     const lidClose = smoothstep(0.35, 1, progressState.close);
-    // Apertura de tormenta: levanta la tapa pesada (scan) hasta un almendrado
-    // medio, pero nunca más allá de un párpado visible. Si ya venía en acecho
-    // (0.20) no se abre de más; el gesto se nota cuando venía entrecerrado.
+    // En mobile el ojo es más ancho pero el viewport es muy alto: se abre un
+    // poco más el párpado para que no quede como una rendija.
+    const upCap = W <= 768 ? 0.24 : 0.28;
+    const loCap = W <= 768 ? 0.09 : 0.10;
     const openAmt = openStorm;
-    const upStorm = g.upPos + (Math.min(g.upPos, 0.28) - g.upPos) * openAmt;
-    const loStorm = g.loPos + (Math.min(g.loPos, 0.10) - g.loPos) * openAmt;
+    const upStorm = g.upPos + (Math.min(g.upPos, upCap) - g.upPos) * openAmt;
+    const loStorm = g.loPos + (Math.min(g.loPos, loCap) - g.loPos) * openAmt;
     const upCover = clamp(Math.max(upStorm + squint, lidClose, blink), 0, 1);
     const loCover = clamp(Math.max(loStorm, lidClose, blink * 0.6), 0, 1);
     // La sacudida sigue la tormenta y se apaga mientras los párpados se cierran.
@@ -625,7 +626,9 @@ export const processEyes = () => {
       const beat = 0.014 * drainT * (1 - progressState.close) * Math.sin(tSec * Math.PI * 2 * (2 + 3 * drainT));
       // Strain de tormenta: un pulso corto de escala que acompaña el temblor.
       const strain = 1 + 0.015 * shake * noise(tSec * 18, 4.4);
-      const R = Math.min(W * 0.055, H * 0.085) * (1 + progressState.inhale + 0.06 * focus + beat) * strain;
+      // 0.08·W para que el par tenga presencia en mobile/portrait; en desktop
+      // manda H·0.085 y el tamaño queda idéntico. Es continuo: sin salto en 768.
+      const R = Math.min(W * 0.08, H * 0.085) * (1 + progressState.inhale + 0.06 * focus + beat) * strain;
       const cx = W / 2;
       const gap = R * 4.4;
       // Sacudida: dos octavas de simplex con fase distinta por ojo. Es el

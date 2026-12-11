@@ -102,7 +102,9 @@ Loop JS: `speed → 1 + 7·ab²`, `flow` y `light` integran `speed·dt`, `inV �
 
 ## Ojos (`processEyes.js`)
 
-- Radio `R = min(0.055·W, 0.085·H) · (1 + inhale + beat)`. Canvas 2D, rojo puro, sin pupila.
+- Radio `R = min(0.08·W, 0.085·H) · (1 + inhale + beat)`. En desktop manda la altura
+  (sin cambios); en mobile/portrait crece con el ancho. En 390 el ojo mide ~93 px de
+  ancho y el par ~67% del viewport. Canvas 2D, rojo puro, sin pupila.
 - Tapas transparentes: el rojo se borra con `destination-out`, así el párpado cerrado deja
   ver el humo.
 - Cierre: `closeAmt = smoothstep(0, 1, close)`. `eyesClosed` se emite al llegar a
@@ -193,7 +195,8 @@ Con 1.6 el corrimiento del humo era 2–3× el previo; el atenuado queda al nive
 
 - [ ] Probar en movimiento el ajuste de la banda de tirón (¿la velocidad del giro vuelve a
       sentirse como antes?). Si sigue rápido, bajar `0.45`; si se nota poco, subirlo.
-- [ ] Mobile: los ojos miden 12–30 px de alto (`min(0.055W, 0.085H)`). Revisar tamaño.
+- [x] Mobile: tamaño de los ojos ajustado (+30% de presencia con `0.08·W` y tope de
+      párpado 0.24 solo en mobile). Validar en dispositivo real.
 - [ ] Mobile: el agujero del aro tiene que cubrir la pantalla completa sin borde cortado.
 - [ ] Mobile: medir fps en un dispositivo real. Si hace falta, bajar octavas del fbm.
 - [ ] Mobile: ojos en reposo, que no pisen el título.
