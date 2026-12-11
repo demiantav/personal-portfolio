@@ -28,9 +28,11 @@ export const animateReveals = () => {
         scrollTrigger: {
           trigger: line,
           start: 'top 60%',
-          // una sola vez: dibujadas, quedan dibujadas
+          // una sola vez: dibujadas, quedan dibujadas.
+          // Sin invalidateOnRefresh: en cada refresh ScrollTrigger reverteaba el
+          // tween a scaleX 0 si la línea estaba fuera de vista; al volver a
+          // entrar, la redibujaba (replay intermitente).
           toggleActions: 'play none none none',
-          invalidateOnRefresh: true,
           ...REVEAL_GUARD,
         },
       });
