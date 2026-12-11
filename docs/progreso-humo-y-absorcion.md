@@ -80,6 +80,13 @@ Bloques del finale:
   `close`.
 - **Apagado final**: `u_gone = max(close, reveal)`. El humo se apaga **junto con los
   párpados** (no antes) y queda apagado durante el aro.
+- **Tormenta de salida (`storm = ab^1.7`)**: gatea toda la violencia, así el anillo
+  (`ab≈0`) queda idéntico al aprobado. Suma giro (`+2.0·storm`), turbulencia
+  angular continua (`noise` muestreado sobre `(cos ang, sin ang)`, sin costura en
+  ±π, con deriva lenta), inflow (`+0.5·storm`), borde ruidoso (`±0.16 → ±0.26`),
+  frente más ancho y encendido, e hilos más brillantes. **Sin modulación temporal
+  ni aceleración de ciclos**: la succión conserva `speed`/`inV` originales para que
+  el avance sea fluido (una ráfaga de `gust` y más ciclos producían tirones).
 
 Loop JS: `speed → 1 + 7·ab²`, `flow` y `light` integran `speed·dt`, `inV → 0.1 + 0.6·ab³`,
 `lag → ab` suavizado (`1 − exp(−dt·0.6)`).
@@ -102,6 +109,18 @@ Loop JS: `speed → 1 + 7·ab²`, `flow` y `light` integran `speed·dt`, `inV �
   `CLOSE_AT = 0.999` (final del tween de cierre).
 - `inhale`: +3 % con el anillo, +12 %·`absorb²` al tragar, −12 %·`ease(close)`.
 - `integrate` usa subpasos de 1/120 s (a frames lentos el resorte de la mirada divergía).
+- **Tormenta de salida** (`processEyes.js`): `storm = smoothstep(0.18, 0.7, absorb) ·
+  (1 − smoothstep(0.75, 1, close))` maneja temblor y bloqueo de mirada durante la
+  succión. La **apertura es un gesto tardío**: `openStorm = smoothstep(0.5, 0.8,
+  absorb)` levanta la tapa pesada (scan) hasta un máximo de 28% / 10% —nunca una
+  hoja plana— y `lidClose = smoothstep(0.35, 1, close)` cierra en el último tramo.
+  Sacudida real: dos octavas de simplex con fase por ojo (±3.2 px desktop / ±2.0
+  mobile), micro-rotación de tapas (±0.02 rad) y strain de escala (±1.5%); se apaga
+  con `lidClose`.
+- **Cursor SCROLL** (`cursor.js` + `style.css`): con `absorb` 0.1→0.45 rampa la
+  variable `--storm` y activa `cursor--storm`: borde y halo coral/rojo, label en
+  coral y un arco especular `conic-gradient` (rojo→coral, sin blanco) enmascarado
+  al borde que gira. Se apaga al revelarse el footer o al salir de la sección.
 
 ## Footer (`footer-reveal.js`)
 
@@ -161,6 +180,16 @@ Con 1.6 el corrimiento del humo era 2–3× el previo; el atenuado queda al nive
 - **Salida al footer**: sin cortina; el humo se apaga con el cierre y el aro revela el pie.
 
 ## Pendientes
+
+- [ ] Tormenta de salida: ver en movimiento la intensidad (giro, turbulencia, sacudida
+      de los ojos). Constantes: `storm = ab^1.7`, `turb ·1.1`, `spin +2.0`, sacudida
+      ±3.2 px, `openStorm 0.5→0.8`, tope de apertura 0.28/0.10, `lidClose 0.35→1`.
+      Si el ojo se siente aún abierto, subir el tope (0.32/0.34); si falta apertura,
+      bajarlo. Si el cierre se siente tarde, subir el 0.35.
+- [ ] Cursor SCROLL: confirmar el encendido con scroll real y el cruce Chrome/Safari
+      (mask + color-mix). Si el sheen no se ve, queda el halo como fallback.
+- [ ] Verificar que la tormenta no se sienta en la fase del anillo (`ab≈0` debe quedar
+      idéntica) y que al subir se apague sin residuo.
 
 - [ ] Probar en movimiento el ajuste de la banda de tirón (¿la velocidad del giro vuelve a
       sentirse como antes?). Si sigue rápido, bajar `0.45`; si se nota poco, subirlo.

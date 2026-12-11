@@ -69,6 +69,9 @@ void main() {
   // u_absorb (scroll), el humo de afuera se succiona hacia el ojo
   float rg = u_ring;
   float ab = u_absorb;
+  // Tormenta de salida: ~0 hasta ab≈0.2 y crece fuerte al final. Todo lo que
+  // suma violencia se gatea con storm, así el anillo (ab≈0) queda intacto.
+  float storm = pow(ab, 1.7);
   float antic = -0.12 * smoothstep(0.0, 0.15, rg) * (1.0 - smoothstep(0.15, 0.3, rg));
   float frontR = RING_R * smoothstep(0.15, 0.85, rg);
   // Frente de succión: se contrae desde los bordes hacia el ojo. Lo que queda
@@ -88,17 +91,29 @@ void main() {
   vec2 off = vp - u_eye;
   float rad = max(length(off), 1e-4);
   float rEye = rad / u_view.y;
+  // Bajo tormenta el tirón conserva su continuidad: la violencia viene del giro
+  // y la turbulencia, no de una modulación que pique el avance.
   float pull = 1.0 + pullAmp * smoothstep(0.15, 0.85, rg) * exp(-pow((rEye - pullR) / pullW, 2.0));
 
   // Absorción: el humo gira y se estira hacia el ojo, más fuerte cuanto más cerca
   float fa = smoothstep(0.0, 0.6, ab);
   float near = 1.0 - smoothstep(0.0, 1.2, rEye);
-  // Giro con velocidad inversa al radio: crece lineal con la absorción, así mantiene
-  // su ritmo y se acelera al contraerse la esfera (antes saturaba a mitad de camino)
-  float spin = 1.5 * ab / (rEye + 0.15);
+  // Giro con velocidad inversa al radio: crece con la absorción, se acelera al
+  // contraerse y con storm suma velocidad. La turbulencia angular hace que cada
+  // sector gire a distinto ritmo: brazos y desgarros en vez de anillos
+  // concéntricos (el patrón que buscábamos evitar).
+  float ang = atan(off.y, off.x);
+  // Muestreo circular del ruido: continuo al cruzar ±π (sin costura ni lattice
+  // duro), con deriva temporal para que los brazos se reacomoden. Sólo se
+  // evalúa cuando hay tormenta.
+  float turb = 0.0;
+  if (storm > 0.001) {
+    turb = (noise(vec2(cos(ang), sin(ang)) * 2.3 + vec2(u_flow * 0.18, u_flow * 0.11)) - 0.5) * 1.1 * storm;
+  }
+  float spin = (1.5 + 2.0 * storm) * ab / (rEye + 0.15) + turb;
   mat2 swirl = mat2(cos(spin), -sin(spin), sin(spin), cos(spin));
   // Flujo continuo hacia el ojo: el muestreo se acerca en escala log-polar con ab, sin saturarse
-  float inflow = exp(1.1 * ab);
+  float inflow = exp((1.1 + 0.5 * storm) * ab);
   vec2 srcBase = u_eye + swirl * off * ((pull + antic) * (1.0 + 1.4 * fa * near) * inflow);
   float t = u_flow * 0.1;
   // Succión por tiempo: dos muestras desfasadas medio ciclo se mezclan con pesos
@@ -124,7 +139,7 @@ void main() {
   float floorBias = mix(0.3, 1.0, smoothstep(0.0, 1.0, vy));
   // Frente con borde ruidoso: dentro del radio del anillo no queda humo. Después,
   // ese espacio queda abierto para el humo que llega desde afuera
-  float edge = (noise(vp / u_view.y * 6.0 + vec2(0.0, t)) - 0.5) * 0.16;
+  float edge = (noise(vp / u_view.y * 6.0 + vec2(0.0, t)) - 0.5) * (0.16 + 0.10 * storm);
   float eaten = mix(smoothstep(frontR + edge - 0.04, frontR + edge + 0.04, rEye), 1.0, fa);
   // Frente de succión: dentro del frente el humo está disponible; fuera, ya fue absorbido
   float inside = 1.0 - smoothstep(reach - 0.2, reach + 0.05, rEye);
@@ -134,15 +149,19 @@ void main() {
   float haloK = 1.0 - smoothstep(0.25, 1.0, u_lag);
   float glowR = u_view.y * (0.3 + 0.35 * rg) * (0.35 + 0.65 * haloK);
   float lit = exp(-length(vp - u_eye) / glowR) * u_eyeAmt * (1.0 + 1.2 * max(rg, u_lag)) * (0.3 + 0.7 * haloK) * (1.0 - smoothstep(0.0, 1.0, u_close));
-  // Borde del frente: humo que se está tragando, se ve encendido mientras cae
-  float rim = exp(-pow((rEye - frontR - edge) / 0.035, 2.0)) * smoothstep(0.15, 0.3, rg) * (1.0 - smoothstep(0.8, 0.95, rg));
+  // Borde del frente: humo que se está tragando, se ve encendido mientras cae.
+  // Con la tormenta el filo se ensancha y se enciende más.
+  float rimW = mix(0.035, 0.07, storm);
+  float rim = exp(-pow((rEye - frontR - edge) / rimW, 2.0)) * smoothstep(0.15, 0.3, rg) * (1.0 - smoothstep(0.8, 0.95, rg));
   // Calor del frente de succión: el borde que se contrae se enciende
-  float front = exp(-pow((rEye - reach) / 0.05, 2.0)) * fa;
-  // Hilos de luz: corrientes radiales que caen hacia el ojo al ritmo de la absorción
-  float ang = atan(off.y, off.x);
+  float frontW = mix(0.05, 0.085, storm);
+  float front = exp(-pow((rEye - reach) / frontW, 2.0)) * fa;
+  // Hilos de luz: corrientes radiales que caen hacia el ojo al ritmo de la absorción.
+  // La tormenta los enciende, pero conserva su frecuencia: el patrón no se comprime
+  // con el scroll (eso sumaba una sensación de avance a saltos).
   float strandT = log(max(rEye, 1e-3)) * 3.0 + u_light * 0.25;
   float strands = smoothstep(0.6, 0.85, noise(vec2(ang * 9.0, strandT))) * fa * inside;
-  float glow = (front * 0.9 + strands * 0.7) * body;
+  float glow = (front * (0.9 + 0.5 * storm) + strands * (0.7 + 0.5 * storm)) * body;
   float base = body * floorBias * 0.6 * eaten * sink * inside;
   // El halo es luz pura: sin la textura del humo, así no se lee como humo residual
   float density = clamp((base + rim * body * 0.9 + glow * 0.9 + lit * 0.35) * u_alpha * (1.0 - u_gone), 0.0, 1.0);
@@ -344,6 +363,9 @@ export const progressFog = () => {
     const ab = progressState.absorb;
     // Una inhalación breve acompaña la presentación del primer dorso.
     const focus = progressState.backFocus;
+    // La velocidad del campo se mantiene en la curva aprobada: la violencia de la
+    // salida viene del shader (giro/turbulencia), no de acelerar los ciclos de
+    // succión, que hacían que el humo avanzara a tirones.
     speed += (1 + 7 * ab * ab + 0.8 * focus - speed) * (1 - Math.exp(-dt * 2.5));
     flow += dt * speed;
     light += dt * speed;

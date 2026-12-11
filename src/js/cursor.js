@@ -181,6 +181,14 @@ export const initCursor = () => {
     // link del menú a otro re-apunta el aro al nuevo <li>.
     applySnap(next === 'nav' ? explicit : null);
     if (next !== state) applyState(next);
+
+    // La tormenta enciende el aviso SCROLL: la intensidad sube con la absorción
+    // (0.1→0.45) y la clase se apaga cuando el aro ya reveló el footer o el
+    // cursor sale de la sección.
+    const stormAmt = Math.max(0, Math.min(1, (progressState.absorb - 0.1) / 0.35));
+    el.style.setProperty('--storm', stormAmt.toFixed(3));
+    el.classList.toggle('cursor--storm', next === 'scroll' && stormAmt > 0.001);
+
     const behind = nodes.find((n) => !header?.contains(n));
     // Sobre las cards del proceso el aro se esconde: el feedback ahí es el tilt
     // de la carta, no el cursor de scroll. El cursor nativo sigue visible.

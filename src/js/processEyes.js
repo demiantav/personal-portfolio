@@ -545,6 +545,13 @@ export const processEyes = () => {
       lastClip = clip;
     }
 
+    // Tormenta: el temblor acompaña la succión desde el principio, pero los ojos
+    // no se abren durante toda la tormenta. La apertura es un gesto tardío, justo
+    // antes del cierre: primero resiste, después se abre del todo y se rinde.
+    const storm =
+      smoothstep(0.18, 0.7, progressState.absorb) *
+      (1 - smoothstep(0.75, 1, progressState.close));
+    const openStorm = smoothstep(0.5, 0.8, progressState.absorb);
     // Mirada: persecución (scroll) + sacádicos (objetivo) + microderiva.
     // Durante la presentación del primer dorso, ambos ojos convergen al sigilo
     // de la carta y abandonan temporalmente el escaneo aleatorio.
@@ -555,20 +562,32 @@ export const processEyes = () => {
     const focusGaze = focusCard ? gazeFor(focusCard) : { x: 0, y: 0 };
     const baseGazeX = mix * sac.x + (1 - mix) * scrollGazeX + driftX;
     const baseGazeY = mix * sac.y;
-    const gazeX = baseGazeX + (focusGaze.x - baseGazeX) * focus;
-    const gazeY = baseGazeY + (focusGaze.y - baseGazeY) * focus;
+    // Bajo tormenta la mirada se clava al frente: el temblor es de esfuerzo,
+    // no de estar buscando algo.
+    const gazeLock = 1 - 0.9 * storm;
+    const gazeX = (baseGazeX + (focusGaze.x - baseGazeX) * focus) * gazeLock;
+    const gazeY = (baseGazeY + (focusGaze.y - baseGazeY) * focus) * gazeLock;
 
-    // Cobertura final: estado + cierre al final del recorrido + parpadeo + squint
-    // Los párpados cierran al final del finale, por scroll
-    const closeAmt = smoothstep(0, 1, progressState.close);
+    // Cobertura final: estado + cierre al final del recorrido + parpadeo + squint.
     const closedNow = progressState.close >= CLOSE_AT;
     if (closedNow !== wasClosed) {
       wasClosed = closedNow;
       window.dispatchEvent(new Event(closedNow ? 'eyesClosed' : 'eyesOpened'));
     }
     const blink = blinkLevel(now);
-    const upCover = clamp(Math.max(g.upPos + squint, closeAmt, blink), 0, 1);
-    const loCover = clamp(Math.max(g.loPos, closeAmt, blink * 0.6), 0, 1);
+    // Cierre: se adelanta apenas respecto del gesto de apertura, así los ojos
+    // abren cerca del final pero no se quedan grandes durante el resto.
+    const lidClose = smoothstep(0.35, 1, progressState.close);
+    // Apertura de tormenta: levanta la tapa pesada (scan) hasta un almendrado
+    // medio, pero nunca más allá de un párpado visible. Si ya venía en acecho
+    // (0.20) no se abre de más; el gesto se nota cuando venía entrecerrado.
+    const openAmt = openStorm;
+    const upStorm = g.upPos + (Math.min(g.upPos, 0.28) - g.upPos) * openAmt;
+    const loStorm = g.loPos + (Math.min(g.loPos, 0.10) - g.loPos) * openAmt;
+    const upCover = clamp(Math.max(upStorm + squint, lidClose, blink), 0, 1);
+    const loCover = clamp(Math.max(loStorm, lidClose, blink * 0.6), 0, 1);
+    // La sacudida sigue la tormenta y se apaga mientras los párpados se cierran.
+    const shake = storm * (1 - smoothstep(0.6, 1, lidClose));
 
     // Tapas con mirada lateral: el lado externo se inclina algo más
     const lookUpRot = -gazeX * MAX_A;
@@ -603,16 +622,24 @@ export const processEyes = () => {
     if (alpha > 0.004) {
       // Latido mientras absorbe: más rápido cuanto más humo traga; se apaga al cerrar
       const drainT = progressState.absorb;
-      const beat = 0.012 * drainT * (1 - progressState.close) * Math.sin(tSec * Math.PI * 2 * (2 + 3 * drainT));
-      const R = Math.min(W * 0.055, H * 0.085) * (1 + progressState.inhale + 0.06 * focus + beat);
+      const beat = 0.014 * drainT * (1 - progressState.close) * Math.sin(tSec * Math.PI * 2 * (2 + 3 * drainT));
+      // Strain de tormenta: un pulso corto de escala que acompaña el temblor.
+      const strain = 1 + 0.015 * shake * noise(tSec * 18, 4.4);
+      const R = Math.min(W * 0.055, H * 0.085) * (1 + progressState.inhale + 0.06 * focus + beat) * strain;
       const cx = W / 2;
       const gap = R * 4.4;
+      // Sacudida: dos octavas de simplex con fase distinta por ojo. Es el
+      // forcejeo de la criatura contra la corriente, no un temblor de cámara.
+      const shakeAmp = shake * (isCoarse ? 2.0 : 3.2);
       for (const eye of eyes) {
-        drawEye(ctx, eye, eye.dir < 0 ? cx - gap / 2 : cx + gap / 2, eyeCy, R, {
+        const seed = eye.dir > 0 ? 7.3 : 3.1;
+        const sx = noise(tSec * 24 + seed, seed) * shakeAmp;
+        const sy = noise(tSec * 20 + seed * 2, seed + 11) * shakeAmp * 0.6;
+        drawEye(ctx, eye, (eye.dir < 0 ? cx - gap / 2 : cx + gap / 2) + sx, eyeCy + sy, R, {
           dx: -gazeX * R * 0.45, // ambos ojos se desplazan hacia el lado de la mirada
           shape: PROCESS_SHAPE,
-          upRotExtra: lookUpRot,
-          loRotExtra: lookLoRot,
+          upRotExtra: lookUpRot + noise(tSec * 29, seed + 5) * 0.02 * shake,
+          loRotExtra: lookLoRot + noise(tSec * 26, seed + 8) * 0.015 * shake,
         });
       }
     }
