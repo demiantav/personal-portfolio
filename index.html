@@ -409,10 +409,18 @@
       }
 
       @media (max-width: 48rem) {
+        /* Jerarquía bajo desktop: el hilo recupera su paso display (step-2) y
+           los labels pasan a metadata (más chicos, con tracking positivo). */
         .thread-phrase__left,
         .thread-phrase__right {
-          font-size: var(--step-1);
+          font-size: var(--step-2);
           letter-spacing: -2px;
+          color: color-mix(in srgb, var(--bg-color) 85%, transparent);
+        }
+
+        .item__name {
+          font-size: 0.75rem;
+          letter-spacing: 0.02em;
         }
 
         .thread-phrase__left {
