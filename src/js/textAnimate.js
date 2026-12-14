@@ -466,26 +466,49 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
 
   const countEnd = countStart + COUNT_DURATION;
 
-  // El pin del hero y el setup de secciones se ejecutan con la pantalla quieta:
-  // la timeline se pausa en el 100 % y sigue cuando el setup termina. Así los
-  // picos de ScrollTrigger no caen sobre la salida ni sobre el portal, y el
-  // spacer del hero ya existe cuando se miden los triggers de abajo.
-  let sectionsResumed = false;
-  const resumeAfterSections = () => {
-    if (sectionsResumed) return;
-    sectionsResumed = true;
-    tl.play();
+  // El pin del hero y el setup de secciones arrancan durante el contador, en
+  // chunks de 12 ms: el trabajo se reparte sobre ~3 s de animación en vez de
+  // congelar la pantalla en el 100%. La pausa final queda solo como red de
+  // seguridad si el setup no llegó a terminar.
+  let sectionsReady = false;
+  let pausedAtEnd = false;
+  let sectionsStarted = false;
+
+  const onSectionsDone = () => {
+    sectionsReady = true;
+    if (pausedAtEnd) {
+      pausedAtEnd = false;
+      tl.play();
+    }
   };
-  tl.addPause(countEnd, () => {
-    // La máscara del portal se crea durante la pausa del 100% (pantalla
-    // quieta): con radio 0 se ve idéntica y el layer queda listo antes de que
-    // arranque el portal, sin un hitch en el reveal.
-    $containerblue.classList.add('is-portal');
+
+  const startSections = () => {
+    if (sectionsStarted) return;
+    sectionsStarted = true;
+    // Primero el pin del hero (con el preloader todavía opaco), después las
+    // secciones: los triggers de abajo se miden con el spacer ya creado.
     runHeavySetup();
-    if (onSections) onSections(resumeAfterSections);
-    else resumeAfterSections();
-    // Fallback: si un init falla, no dejar la intro clavada.
-    setTimeout(resumeAfterSections, 1800);
+    if (onSections) onSections(onSectionsDone);
+    else onSectionsDone();
+  };
+
+  tl.call(startSections, [], countStart + 0.35);
+
+  tl.addPause(countEnd, () => {
+    if (sectionsReady) {
+      // El setup ya terminó durante el contador: la pausa dura un frame.
+      tl.play();
+      return;
+    }
+    pausedAtEnd = true;
+    // Fallback corto: si un init falla, la intro no queda clavada. El setup
+    // sigue en segundo plano mientras corre el corte/portal.
+    setTimeout(() => {
+      if (!sectionsReady) {
+        pausedAtEnd = false;
+        tl.play();
+      }
+    }, 650);
   });
 
   // ── CONTADOR ──
@@ -514,19 +537,41 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
   );
 
   // ── SALIDA ──
-  // ✂️ al detenerse el hilo, se corta y el punto cae dentro de la burbuja
+  // ✂️ al detenerse el hilo, se recoge hacia el % y el punto cae en la burbuja
   tl.call(
     () => {
-      // El corte del hilo lo anima la clase (transform + opacity con
-      // transition). Soltamos el transform inline para que la transición
-      // arranque desde la posición real del hilo.
+      // Asentamos el hilo en 100% y re-medimos la línea justo antes del corte:
+      // bajo CPU lento el último frame del contador puede quedar corto o la
+      // altura pudo cambiar. Sin esto, el punto caía desde una punta vieja.
+      measureThread();
+      applyThread(100);
       threadCut = true;
-      if ($rail) $rail.style.transform = '';
-      $thread.classList.add('is-cut');
     },
     [],
     countEnd,
-  ).to(
+  );
+
+  // El corte va por GSAP, no por una transición CSS: al quitar el transform
+  // inline y agregar la clase en el mismo tick, un flush de estilos bajo
+  // throttling podía saltear la transición y el hilo saltaba a 0.
+  tl.to(
+    $rail,
+    {
+      scaleY: 0,
+      transformOrigin: 'top center',
+      duration: 0.4,
+      ease: 'power3.in',
+    },
+    countEnd,
+  );
+  tl.to($rail, { opacity: 0, duration: 0.12, ease: 'power1.out' }, countEnd + 0.3);
+
+  // La máscara del portal se crea DESPUÉS del corte: su layerización es un
+  // pico de paint que, si cae en el frame del corte, lo hacía saltar bajo
+  // throttling. Acá tiene medio segundo antes de que arranque el portal.
+  tl.call(() => $containerblue.classList.add('is-portal'), [], countEnd + 0.45);
+
+  tl.to(
     $dot,
     {
       y: () => {
