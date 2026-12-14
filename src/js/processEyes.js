@@ -3,6 +3,7 @@ import { createNoise2D } from 'simplex-noise';
 import { progressState } from './progressState.js';
 import { EMOTIONS, FLAT, GEST_KEYS, NEUTRAL } from './eyeEmotions.js';
 import { drawEye } from './eyeRender.js';
+import { onViewportResize } from './viewportResize.js';
 
 // Dos ojos ROJOS durante la fase de proceso. Todo va atado al scroll real del
 // holder (.progress-reveal, skillsProgressReveal.js), sin ScrollTrigger propio.
@@ -227,6 +228,7 @@ export const processEyes = () => {
   let scanLast = -1;
 
   // Carta bajo el puntero (mouse) o, en táctil, la más centrada del viewport
+  const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
   let mouse = false;
   let px = -1;
   let py = -1;
@@ -692,26 +694,30 @@ export const processEyes = () => {
     if (e.detail.trigger === titleEl) buildTitleExit(e.detail.chars);
   });
 
-  // Puntero: hit-test inmediato
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      mouse = e.pointerType === 'mouse';
-      px = e.clientX;
-      py = e.clientY;
+  // Puntero: hit-test inmediato. En táctil no hay hover: cada pointermove del
+  // dedo despertaba la escena y hacía hit-test sin necesidad. Ahí la mirada
+  // sigue a la card activa (isCoarse).
+  if (finePointer) {
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        mouse = e.pointerType === 'mouse';
+        px = e.clientX;
+        py = e.clientY;
+        dirtyHit = true;
+        start();
+      },
+      { passive: true },
+    );
+    document.documentElement.addEventListener('mouseleave', () => {
+      mouse = false;
       dirtyHit = true;
-      start();
-    },
-    { passive: true },
-  );
-  document.documentElement.addEventListener('mouseleave', () => {
-    mouse = false;
-    dirtyHit = true;
-  });
+    });
+  }
 
   const wake = () => start();
   window.addEventListener('scroll', wake, { passive: true });
-  window.addEventListener('resize', () => {
+  onViewportResize(() => {
     measure();
     dirtyHit = true;
     wake();

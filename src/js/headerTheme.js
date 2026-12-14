@@ -37,6 +37,14 @@ export const headerTheme = () => {
   let lastY = window.scrollY;
   let direction = 0;
   let hidden = header.classList.contains('header--hidden');
+  // El tema no necesita precisión de frame: con 80 ms alcanza y baja el
+  // hit-testing (elementsFromPoint) de ~60 veces/s a ~12. La visibilidad
+  // (esconder/mostrar) sí sigue corriendo en cada frame.
+  let themeAt = 0;
+  const THEME_EVERY = 80;
+  let lastSurface = null;
+  let footerH = 0;
+  let docH = 0;
 
   // Primer elemento detrás de la barra (ignorando todo lo que vive dentro
   // del header, incluido el overlay del menú mobile).
@@ -45,12 +53,25 @@ export const headerTheme = () => {
 
   const isMedia = (el) => !!el?.closest(MEDIA);
 
+  // scrollHeight/offsetHeight fuerzan layout. El alto del documento y del
+  // footer cambian con el setup de secciones, los pins y el resize: se miden
+  // ahí, no en cada frame.
+  const measurePage = () => {
+    footerH = footer?.offsetHeight || 0;
+    docH = root.scrollHeight;
+  };
+  measurePage();
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(measurePage).observe(document.body);
+  }
+  window.addEventListener('resize', measurePage);
+
   const atFooter = () => {
     if (!footer || window.scrollY <= 0) return false;
-    const distance = root.scrollHeight - window.innerHeight - window.scrollY;
+    const distance = docH - window.innerHeight - window.scrollY;
     // El footer se empieza a destapar cuando entra en los últimos `footerH`
     // píxeles del documento. Nos adelantamos un poco para no verlo chocar.
-    return distance <= footer.offsetHeight + 24;
+    return distance <= footerH + 24;
   };
 
   const update = () => {
@@ -76,12 +97,20 @@ export const headerTheme = () => {
     if (nextHidden !== hidden) {
       hidden = nextHidden;
       header.classList.toggle('header--hidden', hidden);
+      // Al reaparecer, el tema se resuelve en el primer frame visible.
+      if (hidden) themeAt = 0;
     }
     lastY = y;
 
     // Durante una View Transition el overlay tapa el hit-test y durante el
     // menú mobile el overlay es lo único visible: congelamos el tema.
     if (root.classList.contains('vt-active') || menuOpen) return;
+    // Con la barra oculta no hay tema que resolver; al reaparecer se recalcula
+    // en el primer frame visible (themeAt quedó viejo).
+    if (hidden) return;
+    const now = performance.now();
+    if (now - themeAt < THEME_EVERY) return;
+    themeAt = now;
 
     // ── Tema de sección ─────────────────────────────────────────────
     const rect = header.getBoundingClientRect();
@@ -107,8 +136,13 @@ export const headerTheme = () => {
       : '';
 
     header.classList.toggle('header--on-light', !!surface);
-    if (surface) header.dataset.surface = surface;
-    else delete header.dataset.surface;
+    // Escribir el atributo en cada frame invalidaba estilos del header aunque
+    // el valor no cambiara (hay reglas [data-surface='about'|'skills']).
+    if (surface !== lastSurface) {
+      lastSurface = surface;
+      if (surface) header.dataset.surface = surface;
+      else delete header.dataset.surface;
+    }
 
     // El hamburger sólo existe en mobile/tablet. Sobre coral pasa a negro,
     // salvo que caiga encima de una foto: ahí el coral es el que contrasta.

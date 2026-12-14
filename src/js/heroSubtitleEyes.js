@@ -166,6 +166,7 @@ export const initHeroSubtitleEyes = () => {
   if (!solidCtx) return;
 
   const coarse = window.matchMedia(COARSE).matches;
+  const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
   const reduceMq = window.matchMedia(REDUCE);
   const noise = createNoise2D();
   // El subtítulo es coral (#f3505f); las brasas heredan ese color y el ojo
@@ -1478,8 +1479,12 @@ export const initHeroSubtitleEyes = () => {
   const arm = () => {
     if (armed) return;
     armed = true;
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.documentElement.addEventListener('mouseleave', onLeave);
+    // Sin puntero fino no hay hover que seguir; el gesto táctil (onDown) sigue
+    // disponible para el modo coarse.
+    if (finePointer) {
+      window.addEventListener('pointermove', onMove, { passive: true });
+      document.documentElement.addEventListener('mouseleave', onLeave);
+    }
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onVisibility);

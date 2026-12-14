@@ -3,6 +3,7 @@ import ScrollTrigger from 'gsap/ScrollTrigger';
 import SplitText from 'gsap/SplitText';
 import { NOISE, SMOKE_ROUGH, buildProgram, webglContext } from './gl.js';
 import { heroFx } from './textAnimate.js';
+import { onViewportResize } from './viewportResize.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -475,7 +476,7 @@ export const skillsSmokeReveal = () => {
     skills.addEventListener('pointermove', (event) => smoke.setPointer(event), { passive: true });
     skills.addEventListener('pointerleave', () => smoke.clearPointer());
   }
-  window.addEventListener('resize', () => smoke.resize());
+  onViewportResize(() => smoke.resize());
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) smoke.startLoop();
   });
@@ -504,7 +505,6 @@ export const skillsSmokeReveal = () => {
       pin: pinned ? skills : false,
       pinSpacing: true,
       anticipatePin: 1,
-      ignoreMobileResize: true,
       scrub: 0.65,
       invalidateOnRefresh: true,
       onToggle: (self) => {

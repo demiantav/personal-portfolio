@@ -30,6 +30,9 @@ const hasHover = (e) => e.pointerType === 'mouse' || e.pointerType === 'pen';
 
 export const progressCardHover = () => {
   if (window.matchMedia(REDUCE).matches) return;
+  // En táctil no hay hover: no registramos pointermove ni capas de tilt. Usar
+  // any-* contempla híbridos con mouse real, que el comentario de arriba cubre.
+  const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
   const cards = gsap.utils.toArray('.progress__card');
   if (!cards.length) return;
 
@@ -48,6 +51,9 @@ export const progressCardHover = () => {
       faces.forEach((face) => inner.appendChild(face));
       card.appendChild(inner);
     }
+
+    // Capa de hover sólo donde el efecto existe (desktop con puntero fino).
+    if (finePointer) inner.style.willChange = 'transform';
 
     const item = {
       card,
@@ -101,21 +107,23 @@ export const progressCardHover = () => {
     active = null;
   };
 
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      if (!hasHover(e)) return;
-      const next = pick(e.clientX, e.clientY);
-      if (next !== active) {
-        if (active) rest(active);
-        active = next;
-      }
-      if (active) apply(active, e);
-    },
-    { passive: true },
-  );
+  if (finePointer) {
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!hasHover(e)) return;
+        const next = pick(e.clientX, e.clientY);
+        if (next !== active) {
+          if (active) rest(active);
+          active = next;
+        }
+        if (active) apply(active, e);
+      },
+      { passive: true },
+    );
 
-  // Salir de la ventana o perder el foco devuelve la card a su pose
-  document.documentElement.addEventListener('pointerleave', reset);
-  window.addEventListener('blur', reset);
+    // Salir de la ventana o perder el foco devuelve la card a su pose
+    document.documentElement.addEventListener('pointerleave', reset);
+    window.addEventListener('blur', reset);
+  }
 };

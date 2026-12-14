@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
+import { onViewportResize } from './viewportResize.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -48,7 +49,7 @@ export const skillsProgressReveal = (skillsRevealTrigger) => {
   };
   syncHolder();
   ScrollTrigger.addEventListener('refreshInit', syncHolder);
-  window.addEventListener('resize', syncHolder);
+  onViewportResize(syncHolder);
 
   const reveal = () => section.classList.add('is-revealed');
   const release = () => section.classList.remove('is-revealed');

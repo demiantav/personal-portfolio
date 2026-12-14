@@ -140,8 +140,13 @@
         pointer-events: none;
         clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
         bottom: 0;
-        /* El portal: transparente dentro del círculo que crece desde el bubble,
-           opaco fuera. El hero detrás queda vivo a través del hueco. */
+      }
+
+      /* El portal: transparente dentro del círculo que crece desde el bubble,
+         opaco fuera. El hero detrás queda vivo a través del hueco.
+         La máscara se aplica recién al abrir el portal: durante la intro el
+         preloader es opaco igual y evitamos rasterizar un mask full-screen. */
+      .preloader.is-portal {
         -webkit-mask-image: radial-gradient(
           circle at 50% 100%,
           transparent calc(var(--portal-r) - var(--portal-feather)),
@@ -240,6 +245,8 @@
         top: 1rem;
         background-color: var(--primary-color);
         padding: 0 1rem;
+        font-variant-numeric: tabular-nums;
+        contain: layout paint;
         /* Oculta el 0 hasta que arranca la entrada: si no, se ve el valor
            estático en el primer paint antes de que GSAP tome el control. */
         opacity: 0;
@@ -304,14 +311,7 @@
 
       /* Thread: hilo que cae + punto + frases al costado */
 
-      @property --p {
-        syntax: '<number>';
-        inherits: true;
-        initial-value: 0;
-      }
-
       .item__name__line {
-        --p: 0;
         position: relative;
         align-self: center;
         width: 1px;
@@ -325,7 +325,7 @@
         position: absolute;
         inset: 0;
         transform-origin: top center;
-        transform: scaleY(calc(var(--p) / 100));
+        transform: scaleY(0);
         opacity: 0; /* lo revela la entrada */
         background: linear-gradient(
           to bottom,
@@ -347,7 +347,7 @@
       .thread__dot {
         position: absolute;
         left: 50%;
-        top: calc(var(--p) * 1%);
+        top: 0;
         width: 6px;
         height: 6px;
         margin: -3px 0 0 -3px;
@@ -379,8 +379,8 @@
 
       .thread-phrase {
         position: absolute;
-        /* siempre a la altura de la punta del hilo */
-        top: calc(var(--p) * 1%);
+        /* la altura la mueve el wrapper con transform, no con top */
+        top: 0;
         left: 50%;
         width: 0;
       }

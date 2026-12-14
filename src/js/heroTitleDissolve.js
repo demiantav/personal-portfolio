@@ -188,15 +188,22 @@ export class HeroTitleDissolve {
 
   // Se llama cuando las fuentes ya están listas (y el hero todavía está detrás
   // del preloader). Oculta el DOM recién si el canvas GL quedó operativo.
+  // Rasteriza la textura una vez, pero NO arranca el loop: renderizar el
+  // dissolve detrás del preloader opaco era GPU/commit invisible durante toda
+  // la intro. El loop lo enciende `start()` cuando el portal se abre.
   prepare() {
     if (this.reduce || this.cancelled || !this.target || this.ready) return this.ready;
     if (!this.setup()) return false;
     this.measure();
     this.ready = true;
-    this.active = true;
     gsap.set(this.target, { opacity: 0 });
-    this.startLoop();
     return true;
+  }
+
+  start() {
+    if (!this.ready || this.active) return;
+    this.active = true;
+    this.startLoop();
   }
 
   // Espera a que la tipografía real esté disponible antes de rasterizar: si se

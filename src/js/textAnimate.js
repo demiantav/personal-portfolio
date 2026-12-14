@@ -75,6 +75,39 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
   // Longitud de hilo ya recorrida al 0% (respiro respecto del %)
   const THREAD_BASE = 0.25;
   const progress = { v: 0 };
+  const $phrasesWrap = document.querySelector('.thread__phrases');
+
+  // El hilo se mueve con transform, no con `top`: `top` recalculaba layout en
+  // cada frame (punto + frases) y era el mayor costo del loading. `lineH` es la
+  // altura real de la línea; se mide una vez y se recalcula en resize.
+  let lineH = 0;
+  let threadPct = 0;
+  let threadCut = false;
+  let shownPct = -1;
+
+  const applyThread = (pct) => {
+    threadPct = Math.max(0, Math.min(100, pct));
+    if (threadCut) return;
+    const y = (threadPct / 100) * lineH;
+    if ($rail) $rail.style.transform = `scaleY(${threadPct / 100})`;
+    if ($dot) $dot.style.transform = `translate3d(0, ${y}px, 0)`;
+    if ($phrasesWrap) $phrasesWrap.style.transform = `translate3d(0, ${y}px, 0)`;
+  };
+
+  const measureThread = () => {
+    lineH = $thread?.clientHeight || 0;
+    applyThread(threadPct);
+  };
+
+  // El contador solo escribe cuando cambia el entero: textContent en cada frame
+  // invalidaba style/layout/paint del número durante los 3.7 s.
+  const applyPct = (v) => {
+    const n = Math.round(v);
+    if (n === shownPct) return;
+    shownPct = n;
+    if ($pct) $pct.textContent = n;
+  };
+
   // El marco nace cuando el % ya aterrizó y frena largo antes del bubble.
   const FRAME_START = 0.35;
   const FRAME_DURATION = 1.0;
@@ -126,9 +159,11 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
   };
 
   buildFrameGeometry();
+  measureThread();
   // La intro dura unos segundos: si cambia el viewport (rotación, barra del
   // navegador) se recalcula la geometría conservando el progreso del dibujo.
   window.addEventListener('resize', buildFrameGeometry);
+  window.addEventListener('resize', measureThread);
 
   // Cada palabra se divide en letras con máscara: los caracteres se recortan y
   // emergen desde el borde cercano al hilo ("desde adentro hacia afuera")
@@ -216,6 +251,13 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
       // 🔓 Desbloquear scroll recién AL TERMINAR toda la secuencia
       document.body.classList.remove('no-scroll');
       window.removeEventListener('resize', buildFrameGeometry);
+      window.removeEventListener('resize', measureThread);
+      // El preloader queda oculto: liberamos las capas de composición del hilo.
+      [$rail, $dot, $phrasesWrap].forEach((el) => {
+        if (el) el.style.willChange = 'auto';
+      });
+      // El preloader quedó oculto: soltamos la máscara del portal.
+      $containerblue.classList.remove('is-portal');
       markIntroDone(); // libera los refreshes globales encolados
     },
   });
@@ -246,6 +288,7 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
       // tipografía rasterizada y deposita las letras de izquierda a derecha. La
       // D queda última, lista para el zoom. Al terminar, el DOM nítido toma el
       // relevo con un fundido corto.
+      titleDissolve.start();
       tl.to(titleDissolve, { front: 1, duration: 0.8, ease: 'power1.out' }, at + 0.38);
       tl.call(() => titleDissolve.finish(), [], at + 1.3);
     } else {
@@ -332,8 +375,8 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
 
   if (reduceMotion) {
     // 🚫 Sin coreografía: estado final directo + fade corto
-    $thread.style.setProperty('--p', 100);
-    $pct.textContent = '100';
+    applyThread(100);
+    applyPct(100);
     activate(phrases.length - 1, { instant: true });
     gsap.set($frameSides, { attr: { 'stroke-dashoffset': 0 } });
     gsap.set([$rail, $dot], { autoAlpha: 1 });
@@ -362,7 +405,7 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
     gsap.set(el, { autoAlpha: 1, y: 0, filter: 'none' });
     gsap.set(chars, { yPercent: 120, autoAlpha: 1 });
   });
-  $thread.style.setProperty('--p', 0);
+  applyThread(0);
 
   const markers = $phrases.map((el) => Number(el.dataset.at));
   let nextSwap = 1;
@@ -414,7 +457,7 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
       v: THREAD_BASE * 100,
       duration: countStart - 0.78,
       ease: 'none',
-      onUpdate: () => $thread.style.setProperty('--p', drop.v),
+      onUpdate: () => applyThread(drop.v),
     },
     0.78,
   );
@@ -434,6 +477,10 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
     tl.play();
   };
   tl.addPause(countEnd, () => {
+    // La máscara del portal se crea durante la pausa del 100% (pantalla
+    // quieta): con radio 0 se ve idéntica y el layer queda listo antes de que
+    // arranque el portal, sin un hitch en el reveal.
+    $containerblue.classList.add('is-portal');
     runHeavySetup();
     if (onSections) onSections(resumeAfterSections);
     else resumeAfterSections();
@@ -452,8 +499,8 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
         const v = Math.min(100, progress.v);
         // geometría desacoplada del % mostrado: el hilo arranca con base
         const geometry = THREAD_BASE + (v / 100) * (1 - THREAD_BASE);
-        $thread.style.setProperty('--p', geometry * 100);
-        $pct.textContent = Math.round(v);
+        applyThread(geometry * 100);
+        applyPct(v);
 
         // swaps por cruce de porcentaje (data-at)
         while (nextSwap < markers.length && v >= markers[nextSwap]) {
@@ -468,13 +515,29 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
 
   // ── SALIDA ──
   // ✂️ al detenerse el hilo, se corta y el punto cae dentro de la burbuja
-  tl.call(() => $thread.classList.add('is-cut'), [], countEnd).to(
+  tl.call(
+    () => {
+      // El corte del hilo lo anima la clase (transform + opacity con
+      // transition). Soltamos el transform inline para que la transición
+      // arranque desde la posición real del hilo.
+      threadCut = true;
+      if ($rail) $rail.style.transform = '';
+      $thread.classList.add('is-cut');
+    },
+    [],
+    countEnd,
+  ).to(
     $dot,
     {
       y: () => {
         const dotRect = $dot.getBoundingClientRect();
         const burbleRect = $burble.getBoundingClientRect();
-        return burbleRect.top + burbleRect.height / 2 - (dotRect.top + dotRect.height / 2);
+        const currentY = (threadPct / 100) * lineH;
+        const delta =
+          burbleRect.top + burbleRect.height / 2 - (dotRect.top + dotRect.height / 2);
+        // GSAP interpreta `y` como absoluto: sumamos la posición actual del
+        // hilo (translateY) para que el punto baje desde la punta.
+        return currentY + delta;
       },
       autoAlpha: 0,
       duration: 0.3,

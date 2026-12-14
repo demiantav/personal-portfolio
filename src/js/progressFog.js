@@ -1,5 +1,6 @@
 import { progressState } from './progressState.js';
 import { NOISE, buildProgram, webglContext } from './gl.js';
+import { onViewportResize } from './viewportResize.js';
 
 // Humo rojizo: un único canvas fijo en el viewport, detrás del contenido. El
 // campo se muestrea en coordenadas de viewport, así el humo no viaja con el
@@ -400,7 +401,7 @@ export const progressFog = () => {
   window.addEventListener('eyesOpened', start);
 
   window.addEventListener('scroll', start, { passive: true });
-  window.addEventListener('resize', () => {
+  onViewportResize(() => {
     resize();
     stageH = -1;
     veilStageH = -1;

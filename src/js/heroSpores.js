@@ -4,6 +4,7 @@
 // Se suman al lenguaje del Upside Down (partículas en suspensión) y dan parallax
 // sin tocar el shader. Salen absorbidas hacia la D junto con el humo.
 import gsap from 'gsap';
+import { onViewportResize } from './viewportResize.js';
 
 const REDUCE = '(prefers-reduced-motion: reduce)';
 
@@ -69,7 +70,7 @@ export class HeroSpores {
     this.particles = [];
     this.loop = this.loop.bind(this);
 
-    window.addEventListener('resize', () => {
+    onViewportResize(() => {
       this.resize();
       this.measure();
       if (this.started && this.reduce) this.render();

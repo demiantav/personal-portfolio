@@ -729,7 +729,6 @@ canvas {
 .overlap-inner {
   display: grid;
   gap: var(--space-2xl);
-  will-change: transform;
 }
 
 .overlap-dim {
@@ -790,7 +789,6 @@ canvas {
 
 .parallax-layer {
   display: block;
-  will-change: transform;
 }
 
 .main__project-card {
@@ -935,7 +933,6 @@ canvas {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  will-change: transform;
 }
 
 /* Sala de Skills a ancho completo; el contenido mantiene su medida editorial. */
@@ -1611,10 +1608,6 @@ canvas {
   }
 }
 
-.main__skills-section.skills-smoke-active .skills-intro {
-  will-change: transform;
-}
-
 /* Keep the editorial hierarchy and separators in a readable stacked layout. */
 @media (width < 970px) {
   .skills-room {
@@ -1943,7 +1936,6 @@ canvas {
   inset: 0;
   border-radius: inherit;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .progress__card-front {

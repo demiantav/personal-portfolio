@@ -23,6 +23,12 @@ import { footerNavRoll } from './js/footerNavRoll.js';
 import { initSmoothScroll, startSmoothScroll } from './js/smoothScroll.js';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 
+// En Android, colapsar/expandir la barra de direcciones cambia `innerHeight` y
+// dispara `resize`. Sin esto ScrollTrigger refresca todos los pins en cada paso
+// del gesto (el clásico hitch al empezar a scrollear). Los cambios de ancho y
+// la rotación siguen disparando refresh normal.
+ScrollTrigger.config({ ignoreMobileResize: true });
+
 history.scrollRestoration = 'manual';
 window.scrollTo(0, 0);
 

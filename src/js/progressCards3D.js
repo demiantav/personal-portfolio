@@ -147,6 +147,11 @@ export const progressCards3D = () => {
   const cards = gsap.utils.toArray('.progress__card');
   if (!sec || !cards.length || window.matchMedia(REDUCE).matches) return;
   const cardFaces = cards.map((card) => card.querySelectorAll('.progress__card-face'));
+  // En táctil no se anima `filter: blur()`: es paint puro sobre imágenes a
+  // tamaño completo y era el mayor costo de la sección en mobile. La
+  // materialización se mantiene con opacidad.
+  const isCoarse = window.matchMedia('(pointer: coarse)').matches;
+  const faceState = cards.map(() => ({ alpha: -1, blur: -1 }));
 
   const compact = window.matchMedia(COMPACT);
   const profile = () => (compact.matches ? COMPACT_PROFILE : DESKTOP);
@@ -267,10 +272,18 @@ export const progressCards3D = () => {
         // espejado. La atmósfera se aplica a las caras, que ya son planas.
         autoAlpha: s.alpha > 0.001 ? 1 : 0,
       });
-      gsap.set(cardFaces[i], {
-        opacity: s.alpha,
-        filter: s.blur > 0.05 ? `blur(${s.blur}px)` : 'none',
-      });
+      // Sólo escribimos cuando el valor cambia de verdad: opacity/filter en
+      // cada frame invalidaban estilos de las dos caras por card.
+      const fs = faceState[i];
+      if (Math.abs(fs.alpha - s.alpha) > 0.005) {
+        fs.alpha = s.alpha;
+        gsap.set(cardFaces[i], { opacity: s.alpha });
+      }
+      const blur = isCoarse ? 0 : s.blur > 0.05 ? s.blur : 0;
+      if (Math.abs(fs.blur - blur) > 0.05) {
+        fs.blur = blur;
+        gsap.set(cardFaces[i], { filter: blur ? `blur(${blur}px)` : 'none' });
+      }
     });
   };
 
