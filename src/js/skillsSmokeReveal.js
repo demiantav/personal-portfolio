@@ -240,7 +240,13 @@ class SkillsSmoke {
   setup() {
     const gl = webglContext(this.canvas);
     if (!gl) return false;
-    const program = buildProgram(gl, FRAG);
+    // En táctil, fbm con 3 octavas: ~40 % menos de ruido por fragmento en el
+    // shader más pesado del sitio (plumeField + edgeShape). Mismo movimiento,
+    // color y silueta; se pierde sólo el detalle más fino del humo.
+    const lowCost = window.matchMedia('(pointer: coarse)').matches
+      ? '#define FBM_OCTAVES 3\n'
+      : '';
+    const program = buildProgram(gl, FRAG, lowCost);
     if (!program) return false;
 
     this.gl = gl;
@@ -290,7 +296,9 @@ class SkillsSmoke {
 
   resize() {
     if (!this.gl) return;
-    const scale = this.compact.matches ? 0.72 : 0.82;
+    // Mobile: 0.5× del tamaño CSS (antes 0.72×): el humo es un campo difuso y
+    // se escala por CSS; recorta ~52 % de píxeles del shader en Adreno 619.
+    const scale = this.compact.matches ? 0.5 : 0.82;
     const width = Math.max(1, Math.round(this.canvas.clientWidth * scale));
     const height = Math.max(1, Math.round(this.canvas.clientHeight * scale));
     this.canvas.width = width;
@@ -312,10 +320,21 @@ class SkillsSmoke {
     this.pointerTarget.active = 0;
   }
 
+  // Se renderiza sólo mientras el pin está activo o el frente de humo se mueve.
+  // Antes el loop corría desde el rootMargin 100% con reveal=0: dibujaba un
+  // shader invisible durante todo About (causa principal de la traba antes de
+  // llegar a Skills).
+  runsNow() {
+    return (
+      this.canvas.classList.contains('is-active') ||
+      (this.reveal > 0 && this.reveal < 0.999)
+    );
+  }
+
   startLoop() {
     if (
       !this.raf && this.started && this.visible && !document.hidden
-      && (this.canvas.classList.contains('is-active') || this.reveal < 0.999)
+      && this.runsNow()
     ) {
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.loop);
@@ -326,7 +345,7 @@ class SkillsSmoke {
     this.raf = 0;
     if (
       !this.started || !this.visible || document.hidden
-      || (!this.canvas.classList.contains('is-active') && this.reveal >= 0.999)
+      || !this.runsNow()
     ) return;
     const dt = Math.min((now - this.last) / 1000, 0.05);
     this.last = now;
@@ -450,7 +469,7 @@ export const skillsSmokeReveal = () => {
   skills.classList.add('skills-scroll-ready');
   // El título se va letra a letra cuando el humo está por llegar. El intro ya es
   // aria-hidden, así que el split no cambia la lectura accesible.
-  const titleChars = title ? SplitText.create(title, { type: 'chars' }).chars : [];
+  const titleChars = title ? SplitText.create(title, { type: 'chars', aria: 'none' }).chars : [];
   // El título de la sala sube con máscara, como los headers del portfolio pero
   // sin la ráfaga caótica: acá el gesto es silencioso y llega último. La máscara
   // va por línea y no por carácter: con letter-spacing negativo cada glifo es más
@@ -459,7 +478,7 @@ export const skillsSmokeReveal = () => {
   if (roomTitle) {
     roomTitle.querySelectorAll('.skills-title__line').forEach((line) => {
       roomTitleChars.push(
-        ...SplitText.create(line, { type: 'lines,chars', mask: 'lines' }).chars,
+        ...SplitText.create(line, { type: 'lines,chars', mask: 'lines', aria: 'none' }).chars,
       );
     });
   }
@@ -486,8 +505,20 @@ export const skillsSmokeReveal = () => {
   // del coral, el nav vuelve a blanco con sombra (headerTheme.js). Se decide
   // por `smoke.reveal` (el valor animado real), no por el progreso del pin: así
   // el tema acompaña al humo también fuera del tramo activo y con el scrub.
-  const setDarkIntro = (on) => skills.classList.toggle('skills-intro-dark', on);
-  const setSmokeFaded = (on) => skills.classList.toggle('skills-smoke-faded', on);
+  // Cacheado: onUpdate del scrub corre en cada frame y togglear clases aunque
+  // el valor no cambie invalida estilos del header/skills en vano.
+  let darkIntroOn = skills.classList.contains('skills-intro-dark');
+  let smokeFadedOn = skills.classList.contains('skills-smoke-faded');
+  const setDarkIntro = (on) => {
+    if (on === darkIntroOn) return;
+    darkIntroOn = on;
+    skills.classList.toggle('skills-intro-dark', on);
+  };
+  const setSmokeFaded = (on) => {
+    if (on === smokeFadedOn) return;
+    smokeFadedOn = on;
+    skills.classList.toggle('skills-smoke-faded', on);
+  };
   const syncDarkIntro = () => {
     setDarkIntro(smoke.reveal < DARK_INTRO_REVEAL);
     setSmokeFaded(smoke.reveal > FADED_INTRO_REVEAL);

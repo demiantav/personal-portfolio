@@ -159,7 +159,7 @@ export const footerReveal = () => {
     btnChars = btnSplit.chars;
   }
   const locationChars = locationEl
-    ? SplitText.create(locationEl, { type: 'chars', mask: 'chars' }).chars
+    ? SplitText.create(locationEl, { type: 'chars', mask: 'chars', aria: 'none' }).chars
     : [];
 
   // Cada elemento tiene su propia entrada, de duración fija: arranca cuando el agujero

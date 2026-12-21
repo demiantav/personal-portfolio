@@ -141,6 +141,7 @@ export const animateReveals = () => {
           mask: 'chars',
           autoSplit: true,
           smartWrap: true,
+          aria: 'none',
           onSplit(self) {
             if (isRevealed(tag)) return;
             const tween = gsap.from(self.chars, {
@@ -174,6 +175,7 @@ export const animateReveals = () => {
         mask: 'words',
         autoSplit: true,
         smartWrap: true,
+        aria: 'none',
         onSplit(self) {
           if (isRevealed(paragraph)) return;
           const tween = gsap.from(self.words, {

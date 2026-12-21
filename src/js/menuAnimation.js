@@ -46,7 +46,7 @@ const buildMobileSplits = () => {
     const span = link.querySelector('.header__span');
     if (!span || span._split) return;
     ensurePlain(span);
-    const split = SplitText.create(span, { type: 'words', mask: 'words' });
+    const split = SplitText.create(span, { type: 'words', mask: 'words', aria: 'none' });
     // Aire horizontal en las máscaras: con el tracking negativo, la tinta de la
     // última letra se sale de la caja y el overflow la recortaría.
     split.masks.forEach((m) => {

@@ -64,7 +64,7 @@ export const initProjectDialog = () => {
     role.textContent = project.role || '';
     sep.hidden = !(project.year && project.role);
     desc.textContent = project.description || '';
-    descSplit = SplitText.create(desc, { type: 'words', mask: 'words' });
+    descSplit = SplitText.create(desc, { type: 'words', mask: 'words', aria: 'none' });
     descWords = descSplit.words;
     tags.replaceChildren(
       ...(project.tags || []).map((t) => {

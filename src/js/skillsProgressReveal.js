@@ -51,7 +51,14 @@ export const skillsProgressReveal = (skillsRevealTrigger) => {
   ScrollTrigger.addEventListener('refreshInit', syncHolder);
   onViewportResize(syncHolder);
 
-  const reveal = () => section.classList.add('is-revealed');
+  const reveal = () => {
+    // Durante la creación/refresh inicial de los ScrollTriggers (con el hero
+    // todavía arriba) onEnter podía dispararse un instante y montar la sección
+    // fija de Progress sobre el hero: se veía el hint rojo "Scroll" entre el
+    // logo y el navbar. Progress siempre se revela mucho más abajo.
+    if (window.scrollY < window.innerHeight * 0.5) return;
+    section.classList.add('is-revealed');
+  };
   const release = () => section.classList.remove('is-revealed');
 
   // La salida de Skills arranca después del barrido de humo:

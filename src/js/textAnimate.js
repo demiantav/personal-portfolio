@@ -172,8 +172,8 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
   const phrases = $phrases.map((root) => {
     const left = root.querySelector('.thread-phrase__left');
     const right = root.querySelector('.thread-phrase__right');
-    const leftSplit = SplitText.create(left, { type: 'chars', mask: 'words' });
-    const rightSplit = SplitText.create(right, { type: 'chars', mask: 'words' });
+    const leftSplit = SplitText.create(left, { type: 'chars', mask: 'words', aria: 'none' });
+    const rightSplit = SplitText.create(right, { type: 'chars', mask: 'words', aria: 'none' });
     gsap.set([left, right], { autoAlpha: 1 }); // la visibilidad la gobiernan las letras
     return { root, left: leftSplit.chars, right: rightSplit.chars };
   });
@@ -267,7 +267,7 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
   // etiquetas con máscara: la entrada es por bloque (blur + rise, como el
   // subtítulo del hero); la salida sigue siendo letra por letra arriba/abajo.
   const labels = gsap.utils.toArray('.item__name').map((el, i) => {
-    const split = SplitText.create(el, { type: 'chars,lines', mask: 'lines' });
+    const split = SplitText.create(el, { type: 'chars,lines', mask: 'lines', aria: 'none' });
     return { el, chars: split.chars, top: i % 2 === 0 };
   });
 
@@ -782,6 +782,9 @@ export const animateSectionText = () => {
   SplitText.create('.main__about-text', {
     type: 'words',
     autoSplit: true,
+    // <span> genérico no admite nombre accesible (aria-label): SplitText sin
+    // ARIA propia deja el texto normal en el DOM y evita el fallo de accesibilidad.
+    aria: 'none',
     onSplit(self) {
       // runs every time it splits
       const aboutText = document.querySelector('.main__about-text');
@@ -847,6 +850,8 @@ export const animateSectionText = () => {
     mask: 'words',
     autoSplit: true,
     smartWrap: true,
+    // <p>: aria-label no está permitido en rol párrafo.
+    aria: 'none',
     onSplit(self) {
       const el = document.querySelector('.main__about-me-secundary');
       if (!el || isRevealed(el)) return;

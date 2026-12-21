@@ -1814,6 +1814,10 @@ canvas {
 /*** Progress section ***/
 
 .progress-title-section {
+  /* Necesario para que el hint absoluto ("Scroll") se ancle a esta sección
+     desde el primer paint. Sin esto quedaba anclado al viewport y se veía en
+     el hero hasta que skillsProgressReveal envolvía la sección. */
+  position: relative;
   min-height: 100dvh;
   display: grid;
   place-items: center;

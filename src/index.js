@@ -180,6 +180,32 @@ const armProgressFog = () => {
   // Saltos directos al finale (End / #contact): el velo debe existir antes de
   // revelar el pie, aunque Progress no haya pasado por el viewport.
   window.addEventListener('footer-force-reveal', initProgressFog, { once: true });
+  // Precalentar la compilación de los dos shaders en un idle justo después del
+  // setup: si caía al llegar a Skills (rootMargin 100%), en el G84 producía un
+  // long task de ~80 ms justo cuando aparece la pantalla de Skills. Si el
+  // usuario ya empezó a interactuar, se cancela y sigue rigiendo el observer.
+  const cancelEvents = ['scroll', 'wheel', 'touchstart', 'pointerdown'];
+  let idleId = null;
+  const cleanupPrewarm = () => {
+    cancelEvents.forEach((ev) => window.removeEventListener(ev, cancelPrewarm));
+    idleId = null;
+  };
+  const runPrewarm = () => {
+    cleanupPrewarm();
+    initProgressFog();
+  };
+  function cancelPrewarm() {
+    if (idleId == null) return;
+    if ('cancelIdleCallback' in window) cancelIdleCallback(idleId);
+    else clearTimeout(idleId);
+    cleanupPrewarm();
+  }
+  cancelEvents.forEach((ev) =>
+    window.addEventListener(ev, cancelPrewarm, { passive: true }),
+  );
+  idleId = 'requestIdleCallback' in window
+    ? requestIdleCallback(runPrewarm, { timeout: 900 })
+    : setTimeout(runPrewarm, 280);
 };
 
 let sectionsStarted = false;

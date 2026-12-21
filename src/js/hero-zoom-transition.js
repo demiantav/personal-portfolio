@@ -92,6 +92,7 @@ export function initHeroZoomTransition() {
   // Split por letra de los h4 para la salida cinematográfica
   const h4Chars = new SplitText('.main__container-titles .hero-subtitle__item', {
     type: 'chars',
+    aria: 'none',
   }).chars;
 
   // Target del zoom en mobile: se calibra cuando termina la intro, con el layout

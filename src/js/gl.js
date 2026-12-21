@@ -3,7 +3,12 @@
 // cubre el viewport (un solo draw call) y el mismo campo de ruido.
 
 // Ruido y fbm: base del campo de humo de los dos módulos.
+// FBM_OCTAVES se puede sobrescribir por shader (los humos en táctil usan una
+// variante con menos octavas para aliviar la GPU sin cambiar silueta/color).
 export const NOISE = `
+#ifndef FBM_OCTAVES
+#define FBM_OCTAVES 5
+#endif
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
@@ -23,7 +28,7 @@ float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
   mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < FBM_OCTAVES; i++) {
     v += a * noise(p);
     p = m * p;
     a *= 0.5;
@@ -116,9 +121,9 @@ const compile = (gl, type, src) => {
 
 // Programa con un triángulo que cubre el viewport. Deja el programa en uso y el
 // atributo a_pos listo, así el loop sólo setea uniforms y dibuja.
-export const buildProgram = (gl, fragSrc) => {
+export const buildProgram = (gl, fragSrc, prefix = '') => {
   const vs = compile(gl, gl.VERTEX_SHADER, VERT);
-  const fs = compile(gl, gl.FRAGMENT_SHADER, fragSrc);
+  const fs = compile(gl, gl.FRAGMENT_SHADER, prefix ? prefix + fragSrc : fragSrc);
   const program = vs && fs && gl.createProgram();
   if (!program) return null;
   gl.attachShader(program, vs);
