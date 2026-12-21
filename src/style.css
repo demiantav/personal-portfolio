@@ -2354,6 +2354,17 @@ body.footer-interactive #hero > :not(.main__contact-section) {
   font-size: 1.1rem;
 }
 
+/* Mobile/tablet: en el reloj del footer horas/minutos usan --step--1 (más
+   chico que 1.1rem). Al estar las tres unidades en máscaras inline-block con
+   vertical-align: bottom, el colon más alto levantaba su línea base y los dos
+   puntos quedaban por encima de los números. Igualando el tamaño de fuente,
+   las cajas comparten altura y los puntos quedan centrados. */
+@media (width < 970px) {
+  .main__contact-header .colon {
+    font-size: inherit;
+  }
+}
+
 /* Media Queries */
 
 @media (width >= 970px) {
