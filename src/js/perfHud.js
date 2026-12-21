@@ -96,21 +96,43 @@ export const initPerfHud = () => {
     }
   }
 
-  // ── Section marks (first entry into each flow section) ──────────
+  // ── Sección activa y marcas (sin lecturas de layout) ────────────
+  // Antes currentSection() hacía getBoundingClientRect de 4 secciones cada
+  // 250 ms, forzando layout en pleno scroll sólo por el HUD. Ahora se deriva
+  // del IntersectionObserver que ya observa las secciones.
   const seen = new Set();
+  const ratios = new Map();
+  const pickActive = () => {
+    let best = '';
+    let max = 0;
+    for (const [name, ratio] of ratios) {
+      if (ratio > max) {
+        max = ratio;
+        best = name;
+      }
+    }
+    return max > 0 ? best : '—';
+  };
   const io =
     'IntersectionObserver' in window
       ? new IntersectionObserver(
           (entries) => {
             for (const entry of entries) {
-              if (!entry.isIntersecting) continue;
               const name = entry.target.__perfName;
-              if (seen.has(name)) continue;
-              seen.add(name);
-              mark(`section:${name}`);
+              ratios.set(name, entry.isIntersecting ? entry.intersectionRatio : 0);
+              if (!entry.isIntersecting) continue;
+              if (!seen.has(name)) {
+                seen.add(name);
+                mark(`section:${name}`);
+              }
+            }
+            const next = pickActive();
+            if (next !== state.section) {
+              state.section = next;
+              mark(`active:${next}`);
             }
           },
-          { threshold: 0.12 },
+          { threshold: [0, 0.05, 0.15, 0.3, 0.5, 0.75, 1] },
         )
       : null;
   if (io) {
@@ -129,26 +151,7 @@ export const initPerfHud = () => {
   });
   classObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
-  // ── Current section (cheap, only on the throttled HUD update) ───
-  const currentSection = () => {
-    if (progressState.reveal > 0.01) return 'contact';
-    const vh = window.innerHeight || 1;
-    // Visual priority: Skills sits on top of Progress during its exit.
-    const order = [
-      ['skills', '.main__skills-section'],
-      ['progress', '.progress-reveal'],
-      ['about', '.main__about-me-section'],
-      ['hero', '.hero-pin'],
-    ];
-    for (const [name, sel] of order) {
-      const el = document.querySelector(sel);
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      if (r.height > 0 && r.top <= vh * 0.5 && r.bottom >= vh * 0.5) return name;
-    }
-    return '—';
-  };
-
+  // Contacto/footer se revela por detrás sin cambiar el IO de las secciones.
   const snapshot = () => {
     const sorted = deltas.slice().sort((a, b) => a - b);
     const q = (p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] || 0;
@@ -167,7 +170,7 @@ export const initPerfHud = () => {
       longTasks: state.longTasks,
       worstLong: state.worstLong,
       heap,
-      section: state.section,
+      section: state.shown || state.section || '—',
       elapsed: (performance.now() - state.started) / 1000,
     };
   };
@@ -176,10 +179,11 @@ export const initPerfHud = () => {
   const paint = (now) => {
     if (now - lastPaint < UPDATE_MS) return;
     lastPaint = now;
-    const s = currentSection();
-    if (s !== state.section) {
-      state.section = s;
-      mark(`active:${s}`);
+    // El footer aparece en su capa fija sin entrar en el IO de secciones.
+    const shown = progressState.reveal > 0.01 ? 'contact' : state.section || '—';
+    if (shown !== state.shown) {
+      state.shown = shown;
+      mark(`active:${shown}`);
     }
     const st = snapshot();
     const heap = st.heap ? `${st.heap.toFixed(0)}MB` : '—';

@@ -30,4 +30,9 @@ export const progressState = {
   eyes: 0,
   eyeX: 0,
   eyeY: 0,
+  // Rango de scroll (px de documento) en que la sección de cards está pineada;
+  // lo publica progressCards3D para que los módulos de la escena puedan
+  // derivar su recorte sin getBoundingClientRect por frame.
+  pinStart: 0,
+  pinEnd: 0,
 };

@@ -357,11 +357,18 @@ export const processEyes = () => {
     // Los ojos viven en la escena de Progress (título fijo + cards). El canvas
     // es fixed, así que lo recortamos a la banda visible de esa escena: al
     // subir rápido por Skills no puede quedar flotando por encima del resto.
-    const cardsRect = progressSection?.getBoundingClientRect();
+    // Durante el pin la sección de cards cubre el viewport: no hace falta leer
+    // su rect en cada frame (eso forzaba layout después de los writes de GSAP).
+    // Sólo se mide cuando el título vuelve (cardsOnly) o cuando la escena ya
+    // salió del pin y se está yendo de pantalla.
+    const cardsOnly = goingUp && pinP < OPEN_FROM;
+    const cardsRect =
+      cardsOnly || scrollYNow > progressState.pinEnd
+        ? progressSection?.getBoundingClientRect()
+        : null;
     // Al subir, el título vuelve antes de que el canvas termine su fade. Ahí
     // los ojos ya no pertenecen a la escena: recortamos a las cards (o a nada
     // si todavía no entraron) en vez de dejarlos encima del titular.
-    const cardsOnly = goingUp && pinP < OPEN_FROM;
     const stageTop = cardsOnly
       ? cardsRect
         ? cardsRect.top
@@ -371,7 +378,9 @@ export const processEyes = () => {
       ? cardsRect
         ? cardsRect.bottom
         : holderViewBottom
-      : Math.max(holderViewBottom, cardsRect ? cardsRect.bottom : holderViewBottom);
+      : cardsRect
+        ? Math.max(holderViewBottom, cardsRect.bottom)
+        : Math.max(holderViewBottom, H);
     const visibleTop = clamp(stageTop, 0, H);
     const visibleBottom = clamp(stageBottom, 0, H);
     const stageVisible = visibleBottom - visibleTop > 2;

@@ -344,7 +344,14 @@ export const progressFog = () => {
     if (stageH >= 0 && window.scrollY === stageScrollY) return stageH;
     stageScrollY = window.scrollY;
     const H = viewH;
-    const s = clamp(sec.getBoundingClientRect().bottom, 0, H);
+    // Mientras la sección de cards está pineada (o todavía no llegó) su borde
+    // inferior queda en/bajo el viewport → el recorte es el viewport completo.
+    // Sólo al salir de escena hace falta medir el rect real, unos pocos frames
+    // del final en vez de un getBoundingClientRect por frame en todo Progress.
+    const s =
+      stageScrollY <= progressState.pinEnd
+        ? H
+        : clamp(sec.getBoundingClientRect().bottom, 0, H);
     if (s !== stageH) {
       stageH = s;
       canvas.style.clipPath = `inset(0 0 ${H - s}px 0)`;

@@ -324,6 +324,17 @@ export const progressCards3D = () => {
     },
   });
 
+  // Publicar el rango pineado (se recalcula en cada refresh) para que
+  // processEyes/progressFog eviten leer geometría en cada frame del scroll.
+  const syncPinRange = () => {
+    const st = movement?.scrollTrigger;
+    if (!st) return;
+    progressState.pinStart = st.start;
+    progressState.pinEnd = st.end;
+  };
+  ScrollTrigger.addEventListener('refresh', syncPinRange);
+  syncPinRange();
+
   // Aterrizar en el footer de golpe (End, scrollbar, #contact) saltea el tramo
   // de scroll que alimenta el finale: la sección queda fuera de pantalla y el
   // ticker deja de pintar antes de que el aro revele el pie. footer-reveal.js
@@ -395,4 +406,5 @@ export const progressCards3D = () => {
   }).observe(sec);
   paint(0);
   movement.scrollTrigger?.refresh();
+  syncPinRange();
 };
