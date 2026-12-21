@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import SplitText from 'gsap/SplitText';
+import { isRevealed, settleReveal } from './revealOnce.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -67,9 +68,8 @@ export const animateReveals = () => {
         scrollTrigger: {
           trigger: frame,
           start: 'top 55%',
-          // El play sigue siendo one-shot. El reverse vive en un trigger
-          // aparte, cuando la imagen ya salió por abajo del viewport: así el
-          // gesto se conserva pero el contenido no desaparece mientras se ve.
+          // Entrada one-shot: una vez revelada, la galería no se vuelve a
+          // ocultar ni a animar al subir/refrescar.
           toggleActions: 'play none none none',
           ...REVEAL_GUARD,
         },
@@ -80,11 +80,9 @@ export const animateReveals = () => {
       .to(frame, { scale: 0.9, duration: 1.4, ease: 'power2.inOut' }, 0)
       .to(img, { scale: 1, duration: 1.4 }, 0);
 
-    ScrollTrigger.create({
-      trigger: frame,
-      start: 'top bottom',
-      onLeaveBack: () => reveal.reverse(),
-    });
+    // Una vez terminada, se suelta el trigger para que ningún refresh pueda
+    // revertir el clip y redisparar la entrada.
+    reveal.eventCallback('onComplete', () => reveal.scrollTrigger?.kill());
   });
 
   // ─── Project Cards ────────────────────────────────────────────────
@@ -116,6 +114,7 @@ export const animateReveals = () => {
       })
       .to(link, { clipPath: 'inset(0% 0% 0% 0%)', duration: 2.0 }, 0)
       .to(img, { scale: 1, duration: 3, ease: 'power2.out' }, 0);
+    imgTween.eventCallback('onComplete', () => imgTween.scrollTrigger?.kill());
 
     // ── 2) Tags: clip-path reveal from top + SplitText chars chaotic burst ──
     if (tags.length > 0) {
@@ -143,6 +142,7 @@ export const animateReveals = () => {
           autoSplit: true,
           smartWrap: true,
           onSplit(self) {
+            if (isRevealed(tag)) return;
             const tween = gsap.from(self.chars, {
               duration: 0.35,
               autoAlpha: 0,
@@ -156,6 +156,7 @@ export const animateReveals = () => {
                 toggleActions: 'play none none none',
                 ...REVEAL_GUARD,
               },
+              onComplete: () => settleReveal(tag, tween),
             });
             return () => {
               tween.scrollTrigger?.kill();
@@ -174,6 +175,7 @@ export const animateReveals = () => {
         autoSplit: true,
         smartWrap: true,
         onSplit(self) {
+          if (isRevealed(paragraph)) return;
           const tween = gsap.from(self.words, {
             duration: 0.89,
             autoAlpha: 0,
@@ -186,6 +188,7 @@ export const animateReveals = () => {
               toggleActions: 'play none none none',
               ...REVEAL_GUARD,
             },
+            onComplete: () => settleReveal(paragraph, tween),
           });
           return () => {
             tween.scrollTrigger?.kill();

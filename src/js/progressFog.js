@@ -13,7 +13,9 @@ import { onViewportResize } from './viewportResize.js';
 // Luz motivada: los ojos iluminan la niebla con un halo suave que se apaga hacia
 // afuera; en el finale la absorción tira del humo hacia ellos.
 const REDUCE = '(prefers-reduced-motion: reduce)';
+const COARSE = '(pointer: coarse)';
 const SCALE = 0.5;
+const SCALE_COARSE = 0.34;
 // Margen del aro: borde suave (60 px) más la variación del borde ruidoso (±90 px)
 const REVEAL_MARGIN = 210;
 
@@ -63,6 +65,12 @@ float fieldAt(vec2 src, float t, float fa) {
 }
 
 void main() {
+  // Con alpha 0 o ya cerrado/absorbido (u_gone = 1) la densidad final es
+  // exactamente 0: salir antes de evaluar cualquier fbm.
+  if (u_alpha <= 0.0 || u_gone >= 1.0) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
   vec2 vp = vec2(gl_FragCoord.x / u_res.x, 1.0 - gl_FragCoord.y / u_res.y) * u_view;
   float vy = vp.y / u_view.y;
   // Anillo (u_ring, tiempo fijo): el frente crece desde el ojo y limpia el humo que
@@ -103,13 +111,16 @@ void main() {
   // contraerse y con storm suma velocidad. La turbulencia angular hace que cada
   // sector gire a distinto ritmo: brazos y desgarros en vez de anillos
   // concéntricos (el patrón que buscábamos evitar).
-  float ang = atan(off.y, off.x);
-  // Muestreo circular del ruido: continuo al cruzar ±π (sin costura ni lattice
-  // duro), con deriva temporal para que los brazos se reacomoden. Sólo se
-  // evalúa cuando hay tormenta.
+  float ang = 0.0;
   float turb = 0.0;
-  if (storm > 0.001) {
-    turb = (noise(vec2(cos(ang), sin(ang)) * 2.3 + vec2(u_flow * 0.18, u_flow * 0.11)) - 0.5) * 1.1 * storm;
+  if (fa > 0.0) {
+    ang = atan(off.y, off.x);
+    // Muestreo circular del ruido: continuo al cruzar ±π (sin costura ni lattice
+    // duro), con deriva temporal para que los brazos se reacomoden. Sólo se
+    // evalúa cuando hay tormenta (que sólo ocurre con ab > 0 → fa > 0).
+    if (storm > 0.001) {
+      turb = (noise(vec2(cos(ang), sin(ang)) * 2.3 + vec2(u_flow * 0.18, u_flow * 0.11)) - 0.5) * 1.1 * storm;
+    }
   }
   float spin = (1.5 + 2.0 * storm) * ab / (rEye + 0.15) + turb;
   mat2 swirl = mat2(cos(spin), -sin(spin), sin(spin), cos(spin));
@@ -129,11 +140,13 @@ void main() {
 
   // contrapeso: volutas que caen suave sólo en la franja superior, así el humo se
   // disipa arriba y no queda una columna uniforme que sube
-  vec2 pd = toNoise(vp) * 0.8;
-  pd.y -= t * 2.0 * (1.0 - fa);
-  float dn = fbm(pd + vec2(3.7, 1.9));
   float topBand = 1.0 - smoothstep(0.3, 0.9, vy);
-  d = mix(d, dn, topBand * 0.35);
+  if (topBand > 0.0) {
+    vec2 pd = toNoise(vp) * 0.8;
+    pd.y -= t * 2.0 * (1.0 - fa);
+    float dn = fbm(pd + vec2(3.7, 1.9));
+    d = mix(d, dn, topBand * 0.35);
+  }
 
   float body = smoothstep(0.30, 0.85, d);
   // fuente en el borde inferior, donde está la costura con el pie
@@ -147,21 +160,32 @@ void main() {
   float sinkR = 0.2 * fa;
   float sink = smoothstep(sinkR - 0.03, sinkR + 0.03, rEye);
   // Halo del ojo: crece con el anillo y la absorción, se apaga al cerrar
-  float haloK = 1.0 - smoothstep(0.25, 1.0, u_lag);
-  float glowR = u_view.y * (0.3 + 0.35 * rg) * (0.35 + 0.65 * haloK);
-  float lit = exp(-length(vp - u_eye) / glowR) * u_eyeAmt * (1.0 + 1.2 * max(rg, u_lag)) * (0.3 + 0.7 * haloK) * (1.0 - smoothstep(0.0, 1.0, u_close));
+  float lit = 0.0;
+  if (u_eyeAmt > 0.0) {
+    float haloK = 1.0 - smoothstep(0.25, 1.0, u_lag);
+    float glowR = u_view.y * (0.3 + 0.35 * rg) * (0.35 + 0.65 * haloK);
+    lit = exp(-length(vp - u_eye) / glowR) * u_eyeAmt * (1.0 + 1.2 * max(rg, u_lag)) * (0.3 + 0.7 * haloK) * (1.0 - smoothstep(0.0, 1.0, u_close));
+  }
   // Borde del frente: humo que se está tragando, se ve encendido mientras cae.
-  // Con la tormenta el filo se ensancha y se enciende más.
+  // Con la tormenta el filo se ensancha y se enciende más. El factor de anillo es
+  // exactamente 0 fuera de (0.15, 0.95): ahí no hace falta evaluar la gaussiana.
   float rimW = mix(0.035, 0.07, storm);
-  float rim = exp(-pow((rEye - frontR - edge) / rimW, 2.0)) * smoothstep(0.15, 0.3, rg) * (1.0 - smoothstep(0.8, 0.95, rg));
-  // Calor del frente de succión: el borde que se contrae se enciende
-  float frontW = mix(0.05, 0.085, storm);
-  float front = exp(-pow((rEye - reach) / frontW, 2.0)) * fa;
-  // Hilos de luz: corrientes radiales que caen hacia el ojo al ritmo de la absorción.
-  // La tormenta los enciende, pero conserva su frecuencia: el patrón no se comprime
-  // con el scroll (eso sumaba una sensación de avance a saltos).
-  float strandT = log(max(rEye, 1e-3)) * 3.0 + u_light * 0.25;
-  float strands = smoothstep(0.6, 0.85, noise(vec2(ang * 9.0, strandT))) * fa * inside;
+  float rim = 0.0;
+  if (rg > 0.15 && rg < 0.95) {
+    rim = exp(-pow((rEye - frontR - edge) / rimW, 2.0)) * smoothstep(0.15, 0.3, rg) * (1.0 - smoothstep(0.8, 0.95, rg));
+  }
+  // Calor del frente de succión e hilos de luz: ambos se multiplican por fa, así
+  // que fuera de la absorción valen 0 exacto y no se evalúan sus ruidos/exp.
+  float front = 0.0;
+  float strands = 0.0;
+  if (fa > 0.0) {
+    float frontW = mix(0.05, 0.085, storm);
+    front = exp(-pow((rEye - reach) / frontW, 2.0)) * fa;
+    // La tormenta los enciende, pero conserva su frecuencia: el patrón no se comprime
+    // con el scroll (eso sumaba una sensación de avance a saltos).
+    float strandT = log(max(rEye, 1e-3)) * 3.0 + u_light * 0.25;
+    strands = smoothstep(0.6, 0.85, noise(vec2(ang * 9.0, strandT))) * fa * inside;
+  }
   float glow = (front * (0.9 + 0.5 * storm) + strands * (0.7 + 0.5 * storm)) * body;
   float base = body * floorBias * 0.6 * eaten * sink * inside;
   // El halo es luz pura: sin la textura del humo, así no se lee como humo residual
@@ -193,13 +217,23 @@ ${NOISE}
 
 void main() {
   vec2 vp = vec2(gl_FragCoord.x / u_res.x, 1.0 - gl_FragCoord.y / u_res.y) * u_view;
-  float rvOn = step(0.0001, u_reveal);
+  float inStage = 1.0 - step(u_stage, vp.y);
+  // Antes del aro el velo es un plano sólido (no usa el ruido del borde): salida
+  // plana idéntica sin calcular el fbm. Con el aro terminado (u_reveal >= 1) el
+  // radio ya cubre la pantalla y el velo es transparente: tampoco hace falta fbm.
+  if (u_reveal < 0.0001) {
+    gl_FragColor = vec4(u_veil * inStage, inStage);
+    return;
+  }
+  if (u_reveal >= 1.0) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
   float edgeN = (fbm(vp / u_view.y * 3.0 + vec2(4.1, 2.3)) - 0.5) * 180.0;
   float re = u_revealR + edgeN;
   float dv = length(vp - u_eye);
-  float inStage = 1.0 - step(u_stage, vp.y);
-  float veilA = mix(1.0, smoothstep(re - 60.0, re + 60.0, dv), rvOn) * inStage;
-  float ringGlow = (exp(-pow((dv - re) / 16.0, 2.0)) + 0.5 * exp(-max(dv - re, 0.0) / 70.0)) * rvOn;
+  float veilA = smoothstep(re - 60.0, re + 60.0, dv) * inStage;
+  float ringGlow = exp(-pow((dv - re) / 16.0, 2.0)) + 0.5 * exp(-max(dv - re, 0.0) / 70.0);
   vec3 hotV = vec3(0.6, 0.05, 0.07);
   vec3 col = mix(u_veil, hotV, clamp(ringGlow * veilA * 2.0, 0.0, 1.0));
   gl_FragColor = vec4(col * veilA, veilA);
@@ -264,6 +298,8 @@ export const progressFog = () => {
   document.body.append(probe);
   document.body.classList.add('progress-stage');
   const veilRGB = [0.03, 0.03, 0.03];
+  // --bg-color es estático en el CSS: se resuelve una sola vez al montar (antes
+  // se hacía getComputedStyle en cada frame, forzando style recalc).
   const readVeil = () => {
     const m = getComputedStyle(probe).color.match(/[\d.]+/g);
     if (m && m.length >= 3) {
@@ -272,28 +308,42 @@ export const progressFog = () => {
       veilRGB[2] = m[2] / 255;
     }
   };
+  readVeil();
+  probe.remove();
 
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  // El humo es un campo difuso: en táctil se renderiza a 0.34× y se escala por
+  // CSS. Mismo shader, mismos colores/movimiento; ~54 % menos píxeles en GPU.
+  const fogScale = window.matchMedia(COARSE).matches ? SCALE_COARSE : SCALE;
   const resize = () => {
-    const w = Math.max(1, Math.round(canvas.clientWidth * SCALE));
-    const h = Math.max(1, Math.round(canvas.clientHeight * SCALE));
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    const w = Math.max(1, Math.round(canvas.clientWidth * fogScale));
+    const h = Math.max(1, Math.round(canvas.clientHeight * fogScale));
     canvas.width = w;
     canvas.height = h;
     veilCanvas.width = w;
     veilCanvas.height = h;
     gl.viewport(0, 0, w, h);
     gl.uniform2f(u.res, w, h);
-    gl.uniform2f(u.view, window.innerWidth, window.innerHeight);
+    gl.uniform2f(u.view, viewW, viewH);
     veilGl.viewport(0, 0, w, h);
     veilGl.uniform2f(vu.res, w, h);
-    veilGl.uniform2f(vu.view, window.innerWidth, window.innerHeight);
+    veilGl.uniform2f(vu.view, viewW, viewH);
   };
   resize();
 
   // Borde inferior de la zona: el velo y el humo se recortan con la sección de
-  // cards, así el pie queda tapado exactamente como antes.
+  // cards, así el pie queda tapado exactamente como antes. La medida sólo puede
+  // cambiar con el scroll/layout: se cachea por scrollY para no leer geometría
+  // en cada frame mientras el humo anima quieto.
   let stageH = -1;
+  let stageScrollY = NaN;
   const updateStage = () => {
-    const H = window.innerHeight;
+    if (stageH >= 0 && window.scrollY === stageScrollY) return stageH;
+    stageScrollY = window.scrollY;
+    const H = viewH;
     const s = clamp(sec.getBoundingClientRect().bottom, 0, H);
     if (s !== stageH) {
       stageH = s;
@@ -305,7 +355,7 @@ export const progressFog = () => {
   // el borde y el pie sólo aparece por el aro
   let veilStageH = -1;
   const updateVeilStage = (stage, rv) => {
-    const H = window.innerHeight;
+    const H = viewH;
     const s = rv > 0 && rv < 1 ? H : stage;
     if (s !== veilStageH) {
       veilStageH = s;
@@ -324,6 +374,19 @@ export const progressFog = () => {
   let inPhase = 0;
   let inV = 0.1;
   let lag = 0;
+  // Caches para no redibujar el velo (ni lecturas/uniforms) cuando su imagen no
+  // cambió, y para no recalcular el radio del aro mientras está congelado.
+  let veilLastStage = NaN;
+  let veilLastRv = NaN;
+  let veilLastMax = NaN;
+  let veilLastOx = NaN;
+  let veilLastOy = NaN;
+  let revealMaxCache = 0;
+  let rmW = NaN;
+  let rmH = NaN;
+  let rmOx = NaN;
+  let rmOy = NaN;
+  let fogBlank = false;
 
   // El loop corre sólo mientras hay humo visible o un aro en curso; el scroll lo
   // despierta para que el velo y el recorte sigan a la sección.
@@ -347,19 +410,42 @@ export const progressFog = () => {
     }
     const ox = progressState.revealX;
     const oy = progressState.revealY;
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const revealMax = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + REVEAL_MARGIN;
+    if (viewW !== rmW || viewH !== rmH || ox !== rmOx || oy !== rmOy) {
+      revealMaxCache = Math.hypot(Math.max(ox, viewW - ox), Math.max(oy, viewH - oy)) + REVEAL_MARGIN;
+      rmW = viewW;
+      rmH = viewH;
+      rmOx = ox;
+      rmOy = oy;
+    }
+    const revealMax = revealMaxCache;
     progressState.revealMax = revealMax;
 
-    readVeil();
-    veilGl.useProgram(veilProgram);
-    veilGl.uniform3f(vu.veil, veilRGB[0], veilRGB[1], veilRGB[2]);
-    veilGl.uniform2f(vu.eye, ox, oy);
-    veilGl.uniform1f(vu.stage, updateVeilStage(stage, rv));
-    veilGl.uniform1f(vu.reveal, rv);
-    veilGl.uniform1f(vu.revealR, rv * revealMax);
-    veilGl.drawArrays(veilGl.TRIANGLES, 0, 3);
+    // Velo: antes del aro es un plano sólido del color del fondo, y durante el aro
+    // cambia con rv (origen y radio congelados). Se redibuja sólo cuando su imagen
+    // cambió; quieto o recortado fuera de escena no se toca.
+    const veilStage = updateVeilStage(stage, rv);
+    if (veilStage > 0) {
+      const veilChanged =
+        veilStage !== veilLastStage ||
+        rv !== veilLastRv ||
+        (rv > 0 && rv < 1 && (revealMax !== veilLastMax || ox !== veilLastOx || oy !== veilLastOy));
+      if (veilChanged) {
+        veilGl.useProgram(veilProgram);
+        veilGl.uniform3f(vu.veil, veilRGB[0], veilRGB[1], veilRGB[2]);
+        veilGl.uniform2f(vu.eye, ox, oy);
+        veilGl.uniform1f(vu.stage, veilStage);
+        veilGl.uniform1f(vu.reveal, rv);
+        veilGl.uniform1f(vu.revealR, rv * revealMax);
+        veilGl.drawArrays(veilGl.TRIANGLES, 0, 3);
+        veilLastStage = veilStage;
+        veilLastRv = rv;
+        veilLastMax = revealMax;
+        veilLastOx = ox;
+        veilLastOy = oy;
+      }
+    } else {
+      veilLastRv = NaN;
+    }
 
     const ab = progressState.absorb;
     // Una inhalación breve acompaña la presentación del primer dorso.
@@ -373,24 +459,39 @@ export const progressFog = () => {
     inV += (0.1 + 0.6 * ab * ab * ab + 0.25 * focus - inV) * (1 - Math.exp(-dt * 2.5));
     inPhase = (inPhase + dt * inV) % 1;
     lag += (ab - lag) * (1 - Math.exp(-dt * 0.6));
-    gl.useProgram(program);
-    gl.uniform1f(u.time, (now - t0) / 1000);
-    gl.uniform1f(u.flow, flow);
-    gl.uniform1f(u.inPhase, inPhase);
-    gl.uniform1f(u.light, light);
-    gl.uniform1f(u.lag, lag);
-    gl.uniform1f(u.alpha, alpha);
-    gl.uniform2f(u.eye, ex, ey);
-    gl.uniform1f(u.eyeAmt, progressState.eyes);
-    gl.uniform1f(u.ring, progressState.ring);
-    gl.uniform1f(u.absorb, progressState.absorb);
-    gl.uniform1f(u.close, progressState.close);
     // El humo restante se apaga con el cierre de los ojos (close): desaparece junto
     // con los párpados, sin hueco entre fin de absorción y cierre. Con el aro (rv) queda apagado
-    gl.uniform1f(u.gone, Math.max(progressState.close, rv));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const gone = Math.max(progressState.close, rv);
+    if (stage > 0) {
+      // `gone === 1` hace la densidad exactamente 0: se dibuja un solo frame
+      // transparente y después se deja de gastar el shader.
+      const skipDraw = gone < 1 && lit <= 0 && alpha <= 0;
+      if (!skipDraw && !(gone >= 1 && fogBlank)) {
+        gl.useProgram(program);
+        gl.uniform1f(u.time, (now - t0) / 1000);
+        gl.uniform1f(u.flow, flow);
+        gl.uniform1f(u.inPhase, inPhase);
+        gl.uniform1f(u.light, light);
+        gl.uniform1f(u.lag, lag);
+        gl.uniform1f(u.alpha, alpha);
+        gl.uniform2f(u.eye, ex, ey);
+        gl.uniform1f(u.eyeAmt, progressState.eyes);
+        gl.uniform1f(u.ring, progressState.ring);
+        gl.uniform1f(u.absorb, progressState.absorb);
+        gl.uniform1f(u.close, progressState.close);
+        gl.uniform1f(u.gone, gone);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (gone >= 1) fogBlank = true;
+      }
+      if (gone < 1) fogBlank = false;
+    }
     const revealing = rv > 0 && rv < 1;
-    if (lit > 0 || alpha > 0.002 || revealing) raf = requestAnimationFrame(frame);
+    // Con el ojo cerrado y el aro terminado ambos canvas son transparentes: el
+    // scroll (start) o los eventos de ojos vuelven a despertar el loop si hace falta.
+    const finished = progressState.close >= 1 && rv >= 1;
+    if ((lit > 0 || alpha > 0.002 || revealing) && !finished) {
+      raf = requestAnimationFrame(frame);
+    }
   };
   const start = () => {
     if (raf) return;
@@ -404,9 +505,22 @@ export const progressFog = () => {
   onViewportResize(() => {
     resize();
     stageH = -1;
+    stageScrollY = NaN;
     veilStageH = -1;
+    veilLastStage = NaN;
+    veilLastRv = NaN;
+    fogBlank = false;
     start();
   });
+  // La carga de fuentes/imágenes puede mover el layout sin scroll: invalidar la
+  // medida cacheada del borde para el próximo frame.
+  const invalidateStage = () => {
+    stageH = -1;
+    stageScrollY = NaN;
+    start();
+  };
+  window.addEventListener('load', invalidateStage, { once: true });
+  document.fonts?.ready.then(invalidateStage);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) start();
   });

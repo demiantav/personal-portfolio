@@ -15,7 +15,8 @@ import { NOISE, SMOKE_FIELD, buildProgram, webglContext } from './gl.js';
 const REDUCE = '(prefers-reduced-motion: reduce)';
 const COMPACT = '(max-width: 48rem)';
 const SCALE_DESKTOP = 0.5;
-const SCALE_COMPACT = 0.38;
+// Mobile: humo difuso de baja frecuencia; 0.3× recorta fill-rate en Adreno 619.
+const SCALE_COMPACT = 0.3;
 
 // Pauta WCAG 2.3.1: nunca más de 3 destellos por segundo. Cada descarga emite
 // 2 pulsos dentro de ~0.35 s y hay al menos 2.5 s entre descargas, así el límite
@@ -128,6 +129,7 @@ export class HeroSmoke {
     this.compact = window.matchMedia(COMPACT);
     // Tweeneado desde hero-zoom-transition.js
     this.exitProgress = 0;
+    this.parked = false;
     this.started = false;
     this.introStarted = false;
     this.visible = false;
@@ -262,11 +264,36 @@ export class HeroSmoke {
     this.raf = requestAnimationFrame(this.loop);
   }
 
+  // El timeline de salida escribe `exitProgress`: si vuelve por debajo de 1
+  // (scroll hacia arriba) el render aparcado se despierta sin esperar al IO.
+  get exitProgress() {
+    return this._exitProgress || 0;
+  }
+
+  set exitProgress(v) {
+    this._exitProgress = v;
+    if (v < 1 && this.started && this.visible) this.startLoop();
+  }
+
   loop(now) {
     this.raf = 0;
     if (!this.started || !this.visible || document.hidden) return;
     const dt = Math.min((now - this.last) / 1000, 0.05);
     this.last = now;
+    // Pliegue completo en la D: el shader multiplica la densidad por
+    // (1 - exit) = 0. Se dibuja un último frame vacío y se aparca hasta que
+    // el scroll vuelva a abrir exit; así no gasta GPU durante todo el zoom/pin.
+    if (this.exitProgress >= 1) {
+      if (!this.parked) {
+        this.parked = true;
+        this.clock += dt;
+        this.flow += dt * (1 + 0.4 * this.exitProgress);
+        this.updateFlash(dt);
+        this.render();
+      }
+      return;
+    }
+    this.parked = false;
     this.clock += dt;
     this.flow += dt * (1 + 0.4 * this.exitProgress);
     this.updateFlash(dt);

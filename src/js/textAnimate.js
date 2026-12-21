@@ -4,6 +4,7 @@ import ScrollTrigger from 'gsap/ScrollTrigger';
 import { HeroSmoke } from './heroSmoke.js';
 import { heroSporesFx } from './heroSpores.js';
 import { HeroTitleDissolve } from './heroTitleDissolve.js';
+import { isRevealed, settleReveal } from './revealOnce.js';
 
 gsap.registerPlugin(SplitText, ScrollTrigger);
 
@@ -26,6 +27,7 @@ export const whenIntroDone = (fn) => {
 };
 const markIntroDone = () => {
   introDone = true;
+  window.dispatchEvent(new Event('intro-done'));
   while (introDoneCallbacks.length) introDoneCallbacks.shift()();
 };
 
@@ -675,6 +677,12 @@ const animateSectionHeader = (trigger, opts = {}) => {
       }
       // Las líneas que flanquean el título (si existen) entran con las letras.
       const lines = el?.closest('.section-title')?.querySelectorAll('.section-title__line') ?? [];
+      // Un re-split (resize, fuentes) no re-dispara la entrada: las letras
+      // nuevas quedan en reposo y sin trigger nuevo.
+      if (el && isRevealed(el)) {
+        delete el.__headerTween;
+        return;
+      }
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger,
@@ -682,6 +690,7 @@ const animateSectionHeader = (trigger, opts = {}) => {
           toggleActions: 'play none none none', // una sola vez
           ...REVEAL_GUARD,
         },
+        onComplete: () => settleReveal(el, tl),
       });
       tl.from(
         self.chars,
@@ -729,6 +738,7 @@ export const animateSectionText = () => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
       const title = document.querySelector('.main__title');
+      if (!title || isRevealed(title)) return;
       const chars = self.chars;
 
       // La línea entera se asienta unos px hacia la izquierda; las letras
@@ -743,6 +753,7 @@ export const animateSectionText = () => {
           ...REVEAL_GUARD,
         },
         defaults: { ease: 'expo.out' },
+        onComplete: () => settleReveal(title, tl),
       });
 
       tl.to(
@@ -773,6 +784,8 @@ export const animateSectionText = () => {
     autoSplit: true,
     onSplit(self) {
       // runs every time it splits
+      const aboutText = document.querySelector('.main__about-text');
+      if (!aboutText || isRevealed(aboutText)) return;
       const wordsTween = gsap.from(self.words, {
         duration: 0.8,
         yPercent: 'random([-80, 80])',
@@ -786,8 +799,10 @@ export const animateSectionText = () => {
         scrollTrigger: {
           trigger: '.main__about-text',
           start: 'top 90%',
+          toggleActions: 'play none none none',
           ...REVEAL_GUARD,
         },
+        onComplete: () => settleReveal(aboutText, wordsTween),
       });
 
       const emojiTween = gsap.from('.main__emoji', {
@@ -804,8 +819,10 @@ export const animateSectionText = () => {
         scrollTrigger: {
           trigger: '.main__emoji',
           start: 'top 90%',
+          toggleActions: 'play none none none',
           ...REVEAL_GUARD,
         },
+        onComplete: () => emojiTween.scrollTrigger?.kill(),
       });
 
       const killWithTrigger = (tween) => {
@@ -831,11 +848,12 @@ export const animateSectionText = () => {
     autoSplit: true,
     smartWrap: true,
     onSplit(self) {
+      const el = document.querySelector('.main__about-me-secundary');
+      if (!el || isRevealed(el)) return;
       const tween = gsap.from(self.words, {
         duration: 0.89,
         yPercent: '100, -100',
         ease: 'back.out',
-        yoyo: true,
         stagger: {
           amount: 0.9,
           from: 'start',
@@ -844,8 +862,10 @@ export const animateSectionText = () => {
         scrollTrigger: {
           trigger: '.main__about-me-secundary',
           start: 'top 90%',
+          toggleActions: 'play none none none',
           ...REVEAL_GUARD,
         },
+        onComplete: () => settleReveal(el, tween),
       });
       return () => {
         tween.scrollTrigger?.kill();

@@ -4,6 +4,7 @@ import { progressState } from './progressState.js';
 import { EMOTIONS, FLAT, GEST_KEYS, NEUTRAL } from './eyeEmotions.js';
 import { drawEye } from './eyeRender.js';
 import { onViewportResize } from './viewportResize.js';
+import ScrollTrigger from 'gsap/ScrollTrigger';
 
 // Dos ojos ROJOS durante la fase de proceso. Todo va atado al scroll real del
 // holder (.progress-reveal, skillsProgressReveal.js), sin ScrollTrigger propio.
@@ -214,7 +215,11 @@ export const processEyes = () => {
   };
 
   // Cartas con su centro dentro del viewport: candidatas del escaneo
-  const cardItems = () => document.querySelectorAll('.progress__card');
+  // Lista estable de cards: antes se hacía querySelectorAll en varios puntos
+  // del render/hit-test (incluido un frame caliente de enfoque).
+  const cards = [...document.querySelectorAll('.progress__card')];
+  const firstCard = cards[0] ?? null;
+  const cardItems = () => cards;
   const scanTargets = () => {
     const out = [];
     for (const c of cardItems()) {
@@ -235,6 +240,7 @@ export const processEyes = () => {
   let dirtyHit = true;
   let frameN = 0;
   let lastCard = null;
+  let hintHidden = hint?.classList.contains('is-hidden') ?? false;
   const hitCard = () => {
     if (mouse && px >= 0) {
       // elementFromPoint descarta las cards (viven detrás del plano de su
@@ -273,8 +279,32 @@ export const processEyes = () => {
   };
 
   // ─── Medición ───────────────────────────────────────────────────────
+  // Alturas estables del holder y del título fijo: cambian con resize,
+  // fuentes/layout (ResizeObserver) o el syncHolder de skillsProgressReveal.
+  // Antes se leían con offsetHeight en cada frame del render. `holderTop` es el
+  // offset del holder en el documento: alcanza para derivar pinP/riseP desde
+  // scrollY sin getBoundingClientRect por frame.
+  let titleH = 0;
+  let holderH = 0;
+  let holderTop = 0;
+  const measureHeights = () => {
+    titleH = titleSection.offsetHeight;
+    holderH = holder.offsetHeight;
+    holderTop = holder.getBoundingClientRect().top + window.scrollY;
+  };
+  measureHeights();
+  ScrollTrigger.addEventListener('refresh', measureHeights);
+  if ('ResizeObserver' in window) {
+    const heightObserver = new ResizeObserver(measureHeights);
+    heightObserver.observe(holder);
+    heightObserver.observe(titleSection);
+  }
+
   const measure = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    // El ojo es una forma vectorial con glow: en táctil 1,15× DPR alcanza y
+    // recorta casi la mitad de píxeles del canvas 2D (que en G84 hacía esperar
+    // a la GPU en cada flush: CanvasRenderingContext2D::FinalizeFrame).
+    const dpr = Math.min(window.devicePixelRatio || 1, isCoarse ? 1.15 : 1.5);
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = Math.max(1, Math.round(W * dpr));
@@ -315,10 +345,12 @@ export const processEyes = () => {
     if (dp > 1e-4) lastPMoveAt = now;
     const scanning = now - lastPMoveAt < SCAN_HOLD;
 
-    // Recorrido real del holder
-    const hold = Math.max(1, holder.offsetHeight - titleSection.offsetHeight);
-    const holderRect = holder.getBoundingClientRect();
-    const d = -holderRect.top;
+    // Recorrido real del holder: derivado de scrollY + offset cacheado, sin
+    // forzar layout con un getBoundingClientRect por frame.
+    const hold = Math.max(1, holderH - titleH);
+    const holderViewTop = holderTop - scrollYNow;
+    const holderViewBottom = holderViewTop + holderH;
+    const d = -holderViewTop;
     pinP = clamp(d / hold, 0, 1);
     riseP = clamp((d - hold) / H, 0, 1);
 
@@ -333,13 +365,13 @@ export const processEyes = () => {
     const stageTop = cardsOnly
       ? cardsRect
         ? cardsRect.top
-        : holderRect.top
-      : Math.min(holderRect.top, cardsRect ? cardsRect.top : holderRect.top);
+        : holderViewTop
+      : Math.min(holderViewTop, cardsRect ? cardsRect.top : holderViewTop);
     const stageBottom = cardsOnly
       ? cardsRect
         ? cardsRect.bottom
-        : holderRect.bottom
-      : Math.max(holderRect.bottom, cardsRect ? cardsRect.bottom : holderRect.bottom);
+        : holderViewBottom
+      : Math.max(holderViewBottom, cardsRect ? cardsRect.bottom : holderViewBottom);
     const visibleTop = clamp(stageTop, 0, H);
     const visibleBottom = clamp(stageBottom, 0, H);
     const stageVisible = visibleBottom - visibleTop > 2;
@@ -376,7 +408,13 @@ export const processEyes = () => {
     }
     lastExitP = exitP;
 
-    hint?.classList.toggle('is-hidden', pinP > 0.04 || riseP > 0);
+    if (hint) {
+      const hideHint = pinP > 0.04 || riseP > 0;
+      if (hideHint !== hintHidden) {
+        hintHidden = hideHint;
+        hint.classList.toggle('is-hidden', hideHint);
+      }
+    }
 
     // Objetivo de mirada: carta bajo el puntero / centrada (táctil)
     if (!scanning && (dirtyHit || frameN % HIT_EVERY === 0)) {
@@ -510,7 +548,7 @@ export const processEyes = () => {
       stageVisible && pinP > OPEN_FROM + 0.01 && e > 0.001 && progressState.close < 0.999
         ? 1
         : 0;
-    const anchorY = titleSection.offsetHeight / 2;
+    const anchorY = titleH / 2;
     // Tras el pin suben a EYE_TOP; al acercarse el primer frente hacen una
     // segunda subida hasta EYE_READ_TOP. El finale todavía puede centrarlos.
     const rise = smoothstep(0, 1, riseP);
@@ -560,7 +598,7 @@ export const processEyes = () => {
     const sac = sacAt(now);
     const driftX = noise(tSec * 1.3, 40) * DRIFT_AMP;
     const focus = progressState.backFocus;
-    const focusCard = focus > 0.001 ? cardItems()[0] : null;
+    const focusCard = focus > 0.001 ? firstCard : null;
     const focusGaze = focusCard ? gazeFor(focusCard) : { x: 0, y: 0 };
     const baseGazeX = mix * sac.x + (1 - mix) * scrollGazeX + driftX;
     const baseGazeY = mix * sac.y;
@@ -607,8 +645,6 @@ export const processEyes = () => {
       eye.s.tremor = g.tremor;
     }
 
-    ctx.clearRect(0, 0, W, H);
-
     // Sin nada visible se pausa el loop. Mientras la apertura siga en curso
     // (objetivo de bloom > 0 y bloom sin llegar a 1) el loop se mantiene.
     const entering = bloomTarget > 0.001 && bloom < 0.999;
@@ -623,6 +659,7 @@ export const processEyes = () => {
     }
 
     if (alpha > 0.004) {
+      ctx.clearRect(0, 0, W, H);
       // Latido mientras absorbe: más rápido cuanto más humo traga; se apaga al cerrar
       const drainT = progressState.absorb;
       const beat = 0.014 * drainT * (1 - progressState.close) * Math.sin(tSec * Math.PI * 2 * (2 + 3 * drainT));
@@ -715,10 +752,21 @@ export const processEyes = () => {
     });
   }
 
-  const wake = () => start();
+  // Sólo despertar cuando el scroll está cerca de la escena de Progress: antes
+  // cada frame de scroll de Hero/About/Skills ejecutaba este render (geometría
+  // y clearRect de un canvas grande) aunque los ojos estuvieran apagados.
+  const wake = () => {
+    if (!running) {
+      const y = window.scrollY;
+      const margin = H * 1.5;
+      if (y < holderTop - margin || y > holderTop + holderH + margin) return;
+    }
+    start();
+  };
   window.addEventListener('scroll', wake, { passive: true });
   onViewportResize(() => {
     measure();
+    measureHeights();
     dirtyHit = true;
     wake();
   });

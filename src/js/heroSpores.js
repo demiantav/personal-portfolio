@@ -54,6 +54,7 @@ export class HeroSpores {
     this.reduce = window.matchMedia(REDUCE).matches;
     this.compact = window.matchMedia('(max-width: 48rem)');
     this.exitProgress = 0; // lo tweenea hero-zoom-transition.js
+    this.parked = false;
     this.started = false;
     this.introStarted = false;
     this.visible = false;
@@ -128,7 +129,10 @@ export class HeroSpores {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // En mobile las esporas son halos difusos: 2× DPR llenaba un canvas de
+    // 1,6 Mpx y el G84 bajaba a ~45 fps en el hero. 1,25× conserva el look y
+    // recorta ~60 % del fill-rate/clear por frame.
+    const dpr = Math.min(window.devicePixelRatio || 1, this.compact.matches ? 1.25 : 2);
     const w = this.host.clientWidth || window.innerWidth;
     const h = this.host.clientHeight || window.innerHeight;
     this.dpr = dpr;
@@ -192,11 +196,32 @@ export class HeroSpores {
     this.raf = requestAnimationFrame(this.loop);
   }
 
+  // Con exit = 1 todas las esporas tienen alpha 0 (a = ... * (1 - ex)): el
+  // render sólo limpiaría el canvas. El setter despierta el loop si el scroll
+  // vuelve a abrir la salida (mismo patrón que heroSmoke).
+  get exitProgress() {
+    return this._exitProgress || 0;
+  }
+
+  set exitProgress(v) {
+    this._exitProgress = v;
+    if (v < 1 && this.started && this.visible) this.startLoop();
+  }
+
   loop(now) {
     this.raf = 0;
     if (!this.started || !this.visible || document.hidden) return;
     const dt = Math.min((now - this.last) / 1000, 0.05);
     this.last = now;
+    if (this.exitProgress >= 1) {
+      if (!this.parked) {
+        this.parked = true;
+        this.clock += dt;
+        this.render();
+      }
+      return;
+    }
+    this.parked = false;
     this.clock += dt;
     this.render();
     this.raf = requestAnimationFrame(this.loop);

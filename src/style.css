@@ -688,6 +688,9 @@ html.menu-open {
 
 .header__container-social-links img {
   width: 25px;
+  /* Los atributos width/height intrínsecos documentan la imagen para CLS; el
+     alto sigue el ratio real en vez de usar el atributo como px. */
+  height: auto;
 }
 
 .header__logo-img {
@@ -2327,6 +2330,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
 
     img {
       width: 25px;
+      height: auto;
     }
   }
 }

@@ -69,6 +69,7 @@ const COMPACT_PROFILE = {
 };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const ease = (t) => t * t * (3 - 2 * t);
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -159,6 +160,22 @@ export const progressCards3D = () => {
   const total = () => (profile().stepVh * N + ABSORB_VH) * window.innerHeight;
 
   sec.classList.add('progress-section--3d');
+
+  let base = 1;
+  let lastV = NaN;
+  let lastRing = NaN;
+  let dirty = true;
+  const state = { v: 0 };
+
+  const measure = () => {
+    base = Math.min(1.24, (window.innerHeight * 0.58) / cards[0].offsetHeight);
+    sec.style.setProperty('--progress-perspective', compact.matches ? '700px' : '900px');
+    sec.style.setProperty('--progress-perspective-origin', '50% 60%');
+    sec.style.setProperty('--progress-card-y', '60%');
+  };
+  // Medir el layout antes de escribir transforms/opacidad sobre las cards:
+  // así la lectura de offsetHeight no fuerza un reflow después de esos sets.
+  measure();
   gsap.set(cards, {
     xPercent: -50,
     yPercent: -50,
@@ -166,16 +183,10 @@ export const progressCards3D = () => {
     force3D: true,
     autoAlpha: 0,
   });
-
-  let base = 1;
-  const measure = () => {
-    base = Math.min(1.24, (window.innerHeight * 0.58) / cards[0].offsetHeight);
-    sec.style.setProperty('--progress-perspective', compact.matches ? '700px' : '900px');
-    sec.style.setProperty('--progress-perspective-origin', '50% 60%');
-    sec.style.setProperty('--progress-card-y', '60%');
-  };
-  measure();
-  window.addEventListener('resize', measure);
+  window.addEventListener('resize', () => {
+    measure();
+    dirty = true;
+  });
 
   const ringTween = gsap.to({}, { duration: RING_S, ease: 'none', paused: true });
   let ringWanted = null;
@@ -249,6 +260,11 @@ export const progressCards3D = () => {
     // esa altura durante el resto del recorrido (también al invertir el scroll).
     progressState.cardReveal = ease(clamp01((g / slots - (BACK_END - 0.08)) / 0.16));
 
+    // Transform directo por estilo: antes se llamaba gsap.set(cards, …) en
+    // cada card y cada frame del scrub. Cada gsap.set crea un tween nuevo y el
+    // CSSPlugin de GSAP vuelve a leer estilos computados (getComputedStyle) en
+    // el G84: ~500 ms de CPU durante el recorrido de Progress. El string
+    // reproduce exactamente el orden que generaba GSAP.
     cards.forEach((card, i) => {
       const s = pose(g - i, c, i);
       if (i === 0) progressState.backFocus = s.focus;
@@ -260,34 +276,41 @@ export const progressCards3D = () => {
       const spread = c.offX[i] * W * (1 - s.arrival);
       const sway = c.offX[i] * W * 0.3 * Math.sin(Math.PI * clamp01(s.u / REVEAL_END));
       const exitX = c.exitX * W * s.exitXTravel * (i % 2 ? 1 : -1);
-      gsap.set(card, {
-        x: spread + sway + exitX,
-        y: s.y,
-        z: s.z,
-        scale: base,
-        rotationX: s.rx,
-        rotationY: s.ry,
-        rotationZ: s.rz,
-        // Opacity/filter en el contenedor aplanan preserve-3d y delatan el frente
-        // espejado. La atmósfera se aplica a las caras, que ya son planas.
-        autoAlpha: s.alpha > 0.001 ? 1 : 0,
-      });
+      const tx = spread + sway + exitX;
+      const transform =
+        `translate(-50%, -50%) translate3d(${r4(tx)}px, ${r4(s.y)}px, ${r4(s.z)}px)` +
+        ` rotate(${r4(s.rz)}deg)` +
+        (s.ry ? ` rotateY(${r4(s.ry)}deg)` : '') +
+        (s.rx ? ` rotateX(${r4(s.rx)}deg)` : '') +
+        ` scale(${r4(base)})`;
+      card.style.transform = transform;
+      const visible = s.alpha > 0.001;
+      const opacity = visible ? '1' : '0';
+      const visibility = visible ? 'inherit' : 'hidden';
+      if (card.style.opacity !== opacity) card.style.opacity = opacity;
+      if (card.style.visibility !== visibility) card.style.visibility = visibility;
       // Sólo escribimos cuando el valor cambia de verdad: opacity/filter en
       // cada frame invalidaban estilos de las dos caras por card.
       const fs = faceState[i];
+      const faces = cardFaces[i];
       if (Math.abs(fs.alpha - s.alpha) > 0.005) {
         fs.alpha = s.alpha;
-        gsap.set(cardFaces[i], { opacity: s.alpha });
+        for (const face of faces) face.style.opacity = String(s.alpha);
       }
       const blur = isCoarse ? 0 : s.blur > 0.05 ? s.blur : 0;
       if (Math.abs(fs.blur - blur) > 0.05) {
         fs.blur = blur;
-        gsap.set(cardFaces[i], { filter: blur ? `blur(${blur}px)` : 'none' });
+        const filter = blur ? `blur(${blur}px)` : 'none';
+        for (const face of faces) face.style.filter = filter;
       }
     });
+    // La pintura ya cubrió el estado actual (v y el anillo): el ticker no vuelve
+    // a escribir hasta que alguno cambie.
+    lastV = state.v;
+    lastRing = ringTween.progress();
+    dirty = false;
   };
 
-  const state = { v: 0 };
   movement = gsap.to(state, {
     v: 1,
     ease: 'none',
@@ -341,21 +364,35 @@ export const progressCards3D = () => {
     progressState.ring = 0;
     progressState.absorb = 0;
     progressState.inhale = 0;
+    dirty = true;
     window.dispatchEvent(new Event('eyesOpened'));
   };
 
   window.addEventListener('footer-force-reveal', () => settleFinale(true));
   window.addEventListener('footer-release-reveal', () => settleFinale(false));
 
-  // Pintado continuo sólo con la sección en pantalla: la respiración de cada
-  // carta necesita frames aunque el scroll esté quieto.
-  let inView = false;
+  // Pintado sólo bajo demanda: con la sección en pantalla el ticker compara el
+  // progreso del scrub y del anillo; si nada cambió (scroll quieto, anillo
+  // asentado) no reescribe las cards. Fuera de pantalla ni siquiera escucha el
+  // ticker; al volver se marca `dirty` y repinta una vez.
+  let tickerOn = false;
+  const onTick = () => {
+    if (document.hidden) return;
+    const rp = ringTween.progress();
+    if (!dirty && state.v === lastV && rp === lastRing) return;
+    paint(state.v);
+  };
   new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
+    const inView = entry.isIntersecting;
+    if (inView && !tickerOn) {
+      tickerOn = true;
+      dirty = true;
+      gsap.ticker.add(onTick);
+    } else if (!inView && tickerOn) {
+      tickerOn = false;
+      gsap.ticker.remove(onTick);
+    }
   }).observe(sec);
-  gsap.ticker.add(() => {
-    if (inView && !document.hidden) paint(state.v);
-  });
   paint(0);
   movement.scrollTrigger?.refresh();
 };

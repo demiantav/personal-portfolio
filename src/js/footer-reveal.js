@@ -34,6 +34,28 @@ export const footerReveal = () => {
   // de triggers (el alto del pie cambia con breakpoints/orientación)
   ScrollTrigger.addEventListener('refreshInit', syncRunway);
 
+  // Alto del documento y viewport cacheados: nearBottom/awayFromBottom se
+  // consultan en cada ticker mientras el estado está forzado y no deben forzar
+  // layout leyendo scrollHeight/innerHeight por frame. Se refrescan con resize,
+  // cambios de layout (ResizeObserver) y refresh de ScrollTrigger.
+  let docH = 0;
+  let viewH = 0;
+  const measurePage = () => {
+    viewH = window.innerHeight;
+    docH = document.documentElement.scrollHeight;
+  };
+  // La medida inicial del documento se deja al ResizeObserver (corre después
+  // del layout del navegador): leer scrollHeight justo después de escribir
+  // marginBottom/la clase forzaba un reflow síncrono en el arranque.
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(measurePage).observe(document.body);
+  } else {
+    measurePage();
+  }
+  window.addEventListener('load', measurePage, { once: true });
+  document.fonts?.ready.then(measurePage);
+  ScrollTrigger.addEventListener('refresh', measurePage);
+
   // ─── Coreografía de entrada ─────────────────────────────────────────
   const wrapper = footer.querySelector('.main__contact-section-wrapper');
   const header = footer.querySelector('.main__contact-header');
@@ -158,6 +180,7 @@ export const footerReveal = () => {
   addGroup(titleEl, (tl) => tl.to(titleWords, { yPercent: 0, duration: 0.3, stagger: 0.05, ease: 'power1.out' }));
 
   const measure = () => {
+    measurePage();
     groups.forEach((g) => {
       const rc = g.el.getBoundingClientRect();
       g.cx = rc.left + rc.width / 2;
@@ -192,7 +215,7 @@ export const footerReveal = () => {
   // de 0 podría parecer "fondo". Exigimos scroll real para forzar el estado.
   const nearBottom = () =>
     window.scrollY > 0 &&
-    window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+    window.scrollY + viewH >= docH - 24;
   // El finale es scroll-linked: aro y pie valen lo que marca el scroll. El
   // estado forzado sólo existe para aterrizajes de golpe (End, scrollbar,
   // #contact). Se libera al salir del fondo o cuando la escena sale de
@@ -207,7 +230,7 @@ export const footerReveal = () => {
   // mismo frame en que el scroll se mueve.
   const awayFromBottom = () =>
     window.scrollY > 0 &&
-    window.scrollY < document.documentElement.scrollHeight - window.innerHeight - 24;
+    window.scrollY < docH - viewH - 24;
 
   const releaseForced = () => {
     if (!forced) return;

@@ -53,12 +53,36 @@ export const headerTheme = () => {
 
   const isMedia = (el) => !!el?.closest(MEDIA);
 
+  // Cajas de logo/nav/hamb relativas a la barra. El header entero se traslada
+  // al esconderse/mostrarse y su layout interno sólo cambia con resize/fuentes:
+  // cachearlas evita 3 getBoundingClientRect por muestreo de tema en scroll.
+  let logoBox = null;
+  let navBox = null;
+  let hambBox = null;
+  const measureHeader = () => {
+    const hb = header.getBoundingClientRect();
+    const rel = (node) => {
+      if (!node) return null;
+      const r = node.getBoundingClientRect();
+      return {
+        left: r.left - hb.left,
+        top: r.top - hb.top,
+        width: r.width,
+        height: r.height,
+      };
+    };
+    logoBox = rel(logo);
+    navBox = rel(navList);
+    hambBox = rel(hamb);
+  };
+
   // scrollHeight/offsetHeight fuerzan layout. El alto del documento y del
   // footer cambian con el setup de secciones, los pins y el resize: se miden
   // ahí, no en cada frame.
   const measurePage = () => {
     footerH = footer?.offsetHeight || 0;
     docH = root.scrollHeight;
+    measureHeader();
   };
   measurePage();
   if ('ResizeObserver' in window) {
@@ -147,10 +171,15 @@ export const headerTheme = () => {
     // El hamburger sólo existe en mobile/tablet. Sobre coral pasa a negro,
     // salvo que caiga encima de una foto: ahí el coral es el que contrasta.
     // Se evalúa aparte del logo porque pueden estar sobre fondos distintos.
-    if (hamb && !desktop.matches) {
-      const hb = hamb.getBoundingClientRect();
+    if (hamb && !desktop.matches && hambBox) {
+      const hb = {
+        left: rect.left + hambBox.left,
+        top: rect.top + hambBox.top,
+        width: hambBox.width,
+        height: hambBox.height,
+      };
       const hcy = hb.top + hb.height / 2;
-      const onMedia = [hb.left + 8, hb.left + hb.width / 2, hb.right - 8].some((x) =>
+      const onMedia = [hb.left + 8, hb.left + hb.width / 2, hb.left + hb.width - 8].some((x) =>
         isMedia(behindAt(x, hcy)),
       );
       // Igual que el logo: el cambio de tema espera a que la cortina cubra el
@@ -171,12 +200,13 @@ export const headerTheme = () => {
     // foto, toda la fila pasa a tema oscuro con sombra. El logo se evalúa
     // por separado porque puede estar sobre coral mientras el nav está
     // sobre la foto (galería) o al revés (cards de proyectos).
-    if (desktop.matches && navList) {
-      const nr = navList.getBoundingClientRect();
-      const ny = nr.top + nr.height / 2;
+    if (desktop.matches && navList && navBox) {
+      const nrLeft = rect.left + navBox.left;
+      const nrTop = rect.top + navBox.top;
+      const ny = nrTop + navBox.height / 2;
       const navOnMedia =
         darkSkills ||
-        [nr.left + 8, nr.left + nr.width / 2, nr.right - 8].some((x) =>
+        [nrLeft + 8, nrLeft + navBox.width / 2, nrLeft + navBox.width - 8].some((x) =>
           isMedia(behindAt(x, ny)),
         );
       header.classList.toggle('header--on-media', navOnMedia);
@@ -184,20 +214,21 @@ export const headerTheme = () => {
       header.classList.remove('header--on-media');
     }
 
-    if (logo) {
-      const lr = logo.getBoundingClientRect();
+    if (logo && logoBox) {
+      const lx = rect.left + logoBox.left + logoBox.width / 2;
+      const lTop = rect.top + logoBox.top;
       // Sólo una foto real detrás del logo justifica el blanco con sombra.
       // Antes se forzaba en toda la sección Skills y el drop-shadow, recortado
       // por el overflow del contenedor, se veía como una caja oscura sobre coral.
       header.classList.toggle(
         'header--logo-on-media',
-        isMedia(behindAt(lr.left + lr.width / 2, cy)),
+        isMedia(behindAt(lx, cy)),
       );
       // El tema del logo se decide por su borde superior, no por el centro del
       // header: así pasa a blanco recién cuando la cortina de Skills lo cubre
       // entero, no cuando ya cubrió la mitad.
       const logoSection =
-        behindAt(lr.left + lr.width / 2, lr.top + 2)?.closest(LIGHT_SECTIONS) ?? null;
+        behindAt(lx, lTop + 2)?.closest(LIGHT_SECTIONS) ?? null;
       // El pin sigue activo después de que el humo se fue. skills-smoke-faded
       // marca ese tramo para que el logo vuelva a negro sobre la sala coral.
       const smokeVisible =
@@ -239,7 +270,10 @@ export const headerTheme = () => {
   document.addEventListener('focusin', schedule);
   document.addEventListener('focusout', schedule);
   desktop.addEventListener('change', schedule);
-  document.fonts?.ready.then(schedule);
+  document.fonts?.ready.then(() => {
+    measureHeader();
+    schedule();
+  });
 
   // El documento cambia de alto al desbloquear el scroll del preloader y al
   // cargar imágenes/fuentes. Sin esto una medición temprana podía dejar el

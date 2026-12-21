@@ -1006,16 +1006,18 @@ export const initHeroSubtitleEyes = () => {
     // Aunque el estado ya sea idle, puede haber texto en partículas: hay que
     // devolver el DOM antes de que el scroll lo entregue al SplitText de salida.
     const wasActive = state !== 'idle' || textVisible;
+    // En idle no hay nada que cancelar ni que limpiar: antes cada evento de
+    // scroll (aunque los ojos estuvieran dormidos) hacía clearRect de los dos
+    // canvas y disparaba backpressure de GPU en el G84.
+    if (!wasActive) return;
     state = 'idle';
     stopLoop();
     textVisible = false;
     for (const p of particles) p.textAlpha = 0;
-    if (wasActive) {
-      gsap.killTweensOf(h4s);
-      gsap.set(h4s, { clearProps: 'opacity' });
-      cooldownUntil = performance.now() + 320;
-      wasInside = false;
-    }
+    gsap.killTweensOf(h4s);
+    gsap.set(h4s, { clearProps: 'opacity' });
+    cooldownUntil = performance.now() + 320;
+    wasInside = false;
     solidMix = 0;
     particleMix = 0;
     condenseMix = 0;
@@ -1497,7 +1499,11 @@ export const initHeroSubtitleEyes = () => {
   const fontsReady = document.fonts?.ready ?? Promise.resolve();
   fontsReady.then(() => {
     measure();
-    build();
+    // En táctil no hay hover: el atlas de las brasas y las partículas se arman
+    // recién en el primer tap (engage los construye si particles está vacío).
+    // En puntero fino se mantiene el precalentado para que el primer hover no
+    // pague ese costo.
+    if (!coarse) build();
     arm();
   });
 };

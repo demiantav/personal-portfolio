@@ -114,6 +114,7 @@ export class SkillsSmokeCurtain {
     this.time = 0;
     this.pointer = { x: -10000, y: -10000, active: 0 };
     this.pointerTarget = { x: -10000, y: -10000, active: 0 };
+    this.introRect = [-1, -1, -1, -1];
     this.visible = false;
     this.started = false;
     this.lost = false;
@@ -180,13 +181,26 @@ export class SkillsSmokeCurtain {
     if (!gl) return false;
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
-    const scale = this.compact.matches ? 0.32 : 0.48;
+    const scale = this.compact.matches ? 0.24 : 0.48;
     this.canvas.width = Math.max(1, Math.round(width * scale));
     this.canvas.height = Math.max(1, Math.round(height * scale));
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.useProgram(this.program);
     gl.uniform2f(this.u.res, this.canvas.width, this.canvas.height);
     gl.uniform2f(this.u.view, width, height);
+    // Rect del intro relativo al canvas: ambos viven en la sección pineada y su
+    // offset relativo no cambia con el scroll. Se mide acá (resize/refresh) y
+    // no dos getBoundingClientRect por frame dentro del render.
+    const canvasRect = this.canvas.getBoundingClientRect();
+    const introRect = this.introContent?.getBoundingClientRect();
+    this.introRect = introRect
+      ? [
+        introRect.left - canvasRect.left,
+        introRect.top - canvasRect.top,
+        introRect.right - canvasRect.left,
+        introRect.bottom - canvasRect.top,
+      ]
+      : [-1, -1, -1, -1];
     this.render();
     return true;
   }
@@ -202,10 +216,20 @@ export class SkillsSmokeCurtain {
     this.pointerTarget.active = 0;
   }
 
+  // Se renderiza mientras el pin está activo o el frente de humo está en
+  // movimiento. Antes corría desde que el canvas entraba en rootMargin 100%
+  // (con reveal=0, dibujando un shader invisible durante todo About).
+  runsNow() {
+    return (
+      this.canvas.classList.contains('is-active') ||
+      (this.reveal > 0 && this.reveal < 0.999)
+    );
+  }
+
   startLoop() {
     if (
       !this.raf && this.started && this.visible && !document.hidden
-      && (this.canvas.classList.contains('is-active') || this.reveal < 0.999)
+      && this.runsNow()
     ) {
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.loop);
@@ -216,7 +240,7 @@ export class SkillsSmokeCurtain {
     this.raf = 0;
     if (
       !this.started || !this.visible || document.hidden
-      || (!this.canvas.classList.contains('is-active') && this.reveal >= 0.999)
+      || !this.runsNow()
     ) return;
     const dt = Math.min((now - this.last) / 1000, 1 / 30);
     this.last = now;
@@ -245,19 +269,8 @@ export class SkillsSmokeCurtain {
     gl.uniform1f(this.u.reveal, this.reveal);
     gl.uniform1f(this.u.pointerActive, this.pointer.active);
     gl.uniform2f(this.u.pointer, this.pointer.x, this.pointer.y);
-    const canvasRect = this.canvas.getBoundingClientRect();
-    const introRect = this.introContent?.getBoundingClientRect();
-    if (introRect) {
-      gl.uniform4f(
-        this.u.introRect,
-        introRect.left - canvasRect.left,
-        introRect.top - canvasRect.top,
-        introRect.right - canvasRect.left,
-        introRect.bottom - canvasRect.top,
-      );
-    } else {
-      gl.uniform4f(this.u.introRect, -1, -1, -1, -1);
-    }
+    const r = this.introRect;
+    gl.uniform4f(this.u.introRect, r[0], r[1], r[2], r[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }
