@@ -34,6 +34,9 @@
   --secondary-color: #ffdbb7;
   --bg-color: #080707;
 
+  --font-display: 'Baumans', system-ui, sans-serif;
+  --font-text: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+
   --bounce: linear(
     0,
     0.012 0.9%,
@@ -51,6 +54,28 @@
     0.994 68.4%,
     1
   );
+}
+
+/* Tipografía dual: Baumans queda solo para display; el texto de lectura y UI
+   usa Space Grotesk (la base del documento). El primer párrafo después de
+   HELLO! (.main__about-text), el subtítulo del hero, la navbar y el subtítulo
+   "Navigation" del footer se mantienen en Baumans a propósito. */
+.zoom-effect,
+.main__title,
+#projects,
+.main__about-text,
+.hero-subtitle__item,
+.contact-section__nav-title,
+.skills-title,
+.skills-intro__title,
+.skills-category summary,
+.section-title__progress,
+.contact-title,
+.contact-section__btn-contact,
+.card-title,
+.header__nav-menu,
+.project-modal__title {
+  font-family: var(--font-display);
 }
 
 /* Scrollbar oculta (look awwwards): se esconde la barra nativa sin tocar el
@@ -1191,7 +1216,7 @@ canvas {
 }
 
 .skills-intro__title {
-  font-family: 'Baumans', system-ui;
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(5rem, 20.6vw, 12.5rem);
   line-height: 0.9;
@@ -1199,7 +1224,7 @@ canvas {
 }
 
 .skills-intro__hint {
-  font-family: 'Baumans', system-ui;
+  font-family: var(--font-text);
   font-size: var(--step--1);
   line-height: 1.2;
   color: color-mix(in oklab, var(--skills-coral) 90%, transparent);
@@ -1318,7 +1343,7 @@ canvas {
   align-items: center;
   gap: min(1.6667cqw, 1.7779cqh);
   color: var(--skills-ink);
-  font-family: 'Baumans', system-ui;
+  font-family: var(--font-text);
   font-size: min(1.1111cqw, 1.1843cqh);
   line-height: 1;
   white-space: nowrap;
@@ -1347,7 +1372,7 @@ canvas {
   width: 100%;
   margin: 0;
   color: var(--skills-ink);
-  font-family: 'Baumans', system-ui;
+  font-family: var(--font-display);
   font-size: min(12.8cqw, 13.64cqh);
   font-weight: 400;
   line-height: 1.115;
@@ -1417,7 +1442,7 @@ canvas {
      categoría y la que la cierra quedan a igual distancia del nombre. */
   padding-block: 1.9245cqh;
   color: var(--skills-ink);
-  font-family: 'Baumans', system-ui;
+  font-family: var(--font-display);
   font-size: min(5.8333cqw, 6.2176cqh);
   font-weight: 400;
   line-height: 1;
@@ -1454,7 +1479,7 @@ canvas {
 .skill-category__number {
   padding-top: 0;
   color: var(--skills-ink);
-  font-family: 'Baumans', system-ui;
+  font-family: var(--font-text);
   font-size: min(1.1111cqw, 1.1843cqh);
   font-weight: 400;
   line-height: 1;
@@ -1548,7 +1573,7 @@ canvas {
   min-width: 0;
   padding: 0;
   color: var(--skills-ink);
-  font-family: 'Baumans', system-ui;
+  font-family: var(--font-text);
   font-size: min(1.5278cqw, 1.6284cqh);
   line-height: 1.1;
 }
@@ -1775,7 +1800,7 @@ canvas {
   width: 100%;
   margin: 0;
   color: var(--skills-ink);
-  font-family: 'Baumans', system-ui;
+  font-family: var(--font-display);
   font-size: min(12.8cqw, 13.64cqh);
   font-weight: 400;
   line-height: 1.115;
@@ -3236,7 +3261,7 @@ html.contact-open .cursor {
   flex-direction: column;
   gap: clamp(1.75rem, 4vw, 2.75rem);
   padding: clamp(1.75rem, 4vw, 3rem);
-  font-family: 'Baumans', system-ui, sans-serif;
+  font-family: var(--font-text);
   letter-spacing: -0.01em;
 }
 
