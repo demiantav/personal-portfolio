@@ -654,6 +654,12 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
   tl.call(startHeroEnvironment, [], portalStart + 0.05);
 
   revealHero(portalStart);
+
+  // En móvil el loader corre más rápido: misma coreografía, menos tiempo.
+  // 1.5 conserva la lectura de las frases; subir más las vuelve ilegibles.
+  const MOBILE_TIME_SCALE = 1.5;
+  const isMobile = window.matchMedia('(max-width: 48rem)').matches;
+  if (isMobile) tl.timeScale(MOBILE_TIME_SCALE);
 };
 
 // ADN compartido de títulos de sección: ráfaga caótica de letras con máscara.
