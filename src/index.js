@@ -1,4 +1,5 @@
 import { animateMenu } from './js/menuAnimation.js';
+import { initProjectTitles } from './js/projectTitles.js';
 import { pageLoad, animateSectionText, whenIntroDone } from './js/textAnimate.js';
 import setClock from './js/time.js';
 import { progressCards3D } from './js/progressCards3D.js';
@@ -239,6 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
       done?.();
     },
   });
+  initProjectTitles();
   animateMenu();
   setClock();
   headerTheme();

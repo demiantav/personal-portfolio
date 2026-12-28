@@ -904,10 +904,6 @@ canvas {
 .main__projects {
   display: grid;
   gap: var(--space-2xl);
-
-  .main__project-card:nth-child(2) {
-    justify-self: end;
-  }
 }
 
 .main__project-card {
@@ -934,6 +930,209 @@ canvas {
     font-size: var(--text-copy);
     max-width: 42ch;
     line-height: 1.55;
+  }
+}
+
+/* Título de proyecto + año: en mobile/tablet quedan visibles en el flujo,
+   arriba de la imagen. En desktop con puntero fino el bloque vive centrado en
+   el hueco libre de la card y aparece palabra por palabra al hacer hover
+   sobre la imagen (o focus por teclado), con el año debajo. */
+.main__project-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.main__project-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(0.45rem, 0.65vw, 0.65rem);
+  width: 100%;
+}
+
+.main__project-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  column-gap: 0.26em;
+  row-gap: 0.02em;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  /* Un escalón por debajo de "Projects" (--step-3 ≈ 52px): 28→36px */
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--bg-color);
+}
+
+/* Líneas que flanquean el título en hover (solo desktop ancho con puntero
+   fino; ver media query más abajo). En flujo permanecen ocultas. */
+.main__project-title-line {
+  display: none;
+}
+
+.main__project-year {
+  font-family: var(--font-text);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--bg-color) 62%, transparent);
+}
+
+.main__project-title__mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+}
+
+.main__project-title__word {
+  display: inline-block;
+}
+
+@media (min-width: 970px) {
+  .main__project-card {
+    grid-template-columns: var(--fluid-300-714) minmax(0, 1fr);
+    grid-template-areas:
+      'media title'
+      'label .'
+      'copy .';
+    column-gap: clamp(1.5rem, 3vw, 3rem);
+    align-items: start;
+  }
+
+  /* Card par (Prode): imagen a la derecha, título centrado en el hueco izquierdo */
+  .main__project-card:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr) var(--fluid-300-714);
+    grid-template-areas:
+      'title media'
+      '. label'
+      '. copy';
+  }
+
+  .main__project-card > .main__project-heading {
+    grid-area: title;
+    /* Centrado en el hueco libre, a la altura de la imagen */
+    align-self: center;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .main__project-card > .main__project-heading .main__project-title-row {
+    justify-content: center;
+  }
+
+  .main__project-card > .main__project-heading .main__project-title {
+    justify-content: center;
+    line-height: 0.92;
+  }
+
+  .main__project-card > .main__project-trigger {
+    grid-area: media;
+    width: 100%;
+  }
+
+  .main__project-card > .main__project-trigger img {
+    width: 100%;
+  }
+
+  .main__project-card > .main__label {
+    grid-area: label;
+  }
+
+  .main__project-card > p {
+    grid-area: copy;
+  }
+}
+
+/* El título aparece solo al hover/focus de la imagen cuando hay puntero fino;
+   en táctiles o pantallas sin hover queda visible (arriba en el flujo).
+   Cada palabra sube desde su máscara con fade, en cascada (entrada izquierda →
+   derecha; salida en orden inverso). */
+@media (min-width: 970px) and (hover: hover) and (pointer: fine) {
+  .main__project-title.is-split .main__project-title__word {
+    opacity: 0;
+    transform: translate3d(0, 115%, 0);
+    transition:
+      opacity 0.35s ease,
+      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    /* salida en orden inverso */
+    transition-delay: calc((var(--word-count, 1) - 1 - var(--i)) * 55ms);
+    will-change: transform, opacity;
+  }
+
+  .main__project-card:has(.main__project-trigger:hover) .main__project-title__word,
+  .main__project-card:has(.main__project-trigger:focus-visible) .main__project-title__word {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    /* entrada de izquierda a derecha, un poco más pausada */
+    transition-delay: calc(var(--i) * 80ms);
+  }
+
+  /* Año: aparece debajo del título cuando las palabras ya subieron */
+  .main__project-heading > .main__project-year {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    transition:
+      opacity 0.4s ease,
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: 0.05s;
+  }
+
+  .main__project-card:has(.main__project-trigger:hover) .main__project-year,
+  .main__project-card:has(.main__project-trigger:focus-visible) .main__project-year {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-delay: calc((var(--word-count, 1) - 1) * 80ms + 420ms);
+  }
+}
+
+/* Líneas a los costados del título (lenguaje del título de Progress), solo
+   donde el hueco tiene ancho suficiente (≥1400px): crecen desde el título
+   hacia afuera cuando entran las palabras. */
+@media (min-width: 1400px) and (hover: hover) and (pointer: fine) {
+  .main__project-title-line {
+    display: block;
+    flex: 0 0 auto;
+    width: clamp(0.75rem, 1.4vw, 1.6rem);
+    height: 1px;
+    background-color: color-mix(in srgb, var(--bg-color) 24%, transparent);
+    opacity: 0;
+    transform: scaleX(0);
+    transition:
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+
+  .main__project-title-line:first-child {
+    transform-origin: right center;
+  }
+
+  .main__project-title-line:last-child {
+    transform-origin: left center;
+  }
+
+  .main__project-card:has(.main__project-trigger:hover) .main__project-title-line,
+  .main__project-card:has(.main__project-trigger:focus-visible) .main__project-title-line {
+    opacity: 1;
+    transform: scaleX(1);
+    transition-duration: 0.45s, 0.25s;
+    transition-delay: 0.22s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main__project-title__word,
+  .main__project-title-line,
+  .main__project-heading > .main__project-year {
+    transition: none;
   }
 }
 
