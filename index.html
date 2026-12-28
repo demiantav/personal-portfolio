@@ -45,7 +45,7 @@
 
       body {
         color: white;
-        font-size: var(--step-0);
+        font-size: var(--text-body);
       }
 
       button {
@@ -719,31 +719,32 @@
 
         <div class="main__projects">
           <div class="main__project-card">
-            <h3 class="sr-only">Personal Portfolio</h3>
+            <h3 class="sr-only">Ruta Arcor</h3>
             <button
               type="button"
               class="main__project-trigger"
-              data-project="portfolio"
+              data-project="arcor"
               data-cursor="project"
               aria-haspopup="dialog"
             >
               <img
-                src="./src/images/portfolio.avif"
-                alt="Personal Portfolio"
-                width="1440"
-                height="1080"
+                src="./src/images/projects/arcor/cover.avif"
+                alt="Ruta Arcor — sign-in screen on a phone over a rippled blue background"
+                width="1920"
+                height="1440"
                 loading="lazy"
                 decoding="async"
               />
             </button>
             <div class="main__label">
-              <span>Visual Identity</span>
-              <span>Interaction Design</span>
-              <span>UI Development</span>
+              <span>User-Centered Design</span>
+              <span>Operational Flows</span>
+              <span>Development</span>
             </div>
             <p>
-              Crafted with patience and attention to every detail, using simple, modern
-              technologies, including the latest CSS techniques and GSAP animations.
+              A mobile app designed to support merchandisers in their daily tasks. It enables
+              visit tracking, task completion, and photo-based documentation to showcase
+              before-and-after results.
             </p>
           </div>
 
@@ -757,10 +758,10 @@
               aria-haspopup="dialog"
             >
               <img
-                src="./src/images/prode.avif"
-                alt="Prode Copa América"
-                width="711"
-                height="508"
+                src="./src/images/projects/prode/cover.avif"
+                alt="Prode Copa América — person holding a phone with the ranking screen"
+                width="1800"
+                height="1350"
                 loading="lazy"
                 decoding="async"
               />
@@ -778,32 +779,31 @@
           </div>
 
           <div class="main__project-card">
-            <h3 class="sr-only">Arcor Merchandisers</h3>
+            <h3 class="sr-only">Personal Portfolio</h3>
             <button
               type="button"
               class="main__project-trigger"
-              data-project="arcor"
+              data-project="portfolio"
               data-cursor="project"
               aria-haspopup="dialog"
             >
               <img
-                src="./src/images/arcor.avif"
-                alt="Arcor Merchandisers"
-                width="920"
-                height="680"
+                src="./src/images/projects/portfolio/cover.avif"
+                alt="Personal Portfolio — laptop showing the Creative Developer hero"
+                width="1920"
+                height="1080"
                 loading="lazy"
                 decoding="async"
               />
             </button>
             <div class="main__label">
-              <span>User-Centered Design</span>
-              <span>Operational Flows</span>
-              <span>Development</span>
+              <span>Visual Identity</span>
+              <span>Interaction Design</span>
+              <span>UI Development</span>
             </div>
             <p>
-              A mobile app designed to support merchandisers in their daily tasks. It enables
-              visit tracking, task completion, and photo-based documentation to showcase
-              before-and-after results.
+              Crafted with patience and attention to every detail, using simple, modern
+              technologies, including the latest CSS techniques and GSAP animations.
             </p>
           </div>
         </div>
@@ -1278,32 +1278,28 @@
       tabindex="-1"
     >
       <div class="project-modal__backdrop" data-close></div>
+      <button class="project-modal__close" type="button" aria-label="Close project" data-close>
+        <span>Close</span>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 -960 960 960"
+          width="16"
+          height="16"
+          fill="currentColor"
+        >
+          <path
+            d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"
+          />
+        </svg>
+      </button>
       <div class="project-modal__panel">
         <span class="project-modal__index">
           <span class="project-modal__index-current">01</span>
           <span class="project-modal__index-sep" aria-hidden="true">/</span>
           <span class="project-modal__index-total">03</span>
         </span>
-        <button class="project-modal__close" type="button" aria-label="Close project" data-close>
-          <span>Close</span>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 -960 960 960"
-            width="16"
-            height="16"
-            fill="currentColor"
-          >
-            <path
-              d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"
-            />
-          </svg>
-        </button>
-        <figure class="project-modal__media">
-          <img
-            class="project-modal__img"
-            src="./src/images/portfolio.avif"
-            alt="Personal Portfolio"
-          />
+        <figure class="project-modal__media" data-lenis-prevent>
+          <img class="project-modal__img" src="./src/images/projects/arcor/cover.avif" alt="" />
         </figure>
         <div class="project-modal__body" data-lenis-prevent>
           <div class="project-modal__mask project-modal__mask--meta">
@@ -1320,7 +1316,38 @@
           <div class="project-modal__mask project-modal__mask--desc">
             <p class="project-modal__desc"></p>
           </div>
+          <div class="project-modal__mask project-modal__mask--facts" hidden>
+            <ul class="project-modal__facts">
+              <li class="project-modal__mask project-modal__mask--fact">
+                <div class="project-modal__fact">
+                  <span class="project-modal__fact-label">Role</span>
+                  <span class="project-modal__fact-value" data-fact="role"></span>
+                </div>
+              </li>
+              <li class="project-modal__mask project-modal__mask--fact">
+                <div class="project-modal__fact">
+                  <span class="project-modal__fact-label">Year</span>
+                  <span class="project-modal__fact-value" data-fact="year"></span>
+                </div>
+              </li>
+              <li class="project-modal__mask project-modal__mask--fact">
+                <div class="project-modal__fact">
+                  <span class="project-modal__fact-label">Status</span>
+                  <span class="project-modal__fact-value" data-fact="status"></span>
+                </div>
+              </li>
+              <li class="project-modal__mask project-modal__mask--fact">
+                <div class="project-modal__fact">
+                  <span class="project-modal__fact-label">Stack</span>
+                  <span class="project-modal__fact-value" data-fact="stack"></span>
+                </div>
+              </li>
+            </ul>
+          </div>
           <ul class="project-modal__tags"></ul>
+          <div class="project-modal__mask project-modal__mask--links" hidden>
+            <div class="project-modal__links"></div>
+          </div>
           <div class="project-modal__mask project-modal__mask--link">
             <a
               class="project-modal__link"

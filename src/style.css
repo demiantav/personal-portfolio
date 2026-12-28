@@ -37,6 +37,13 @@
   --font-display: 'Baumans', system-ui, sans-serif;
   --font-text: 'Space Grotesk', system-ui, -apple-system, sans-serif;
 
+  /* Escala de texto de apoyo (editorial silenciosa): el display no se toca.
+     Cuerpo 15→17px, copy 14→15.6px, meta/labels 12→13px (mínimo 12px en
+     mobile para que chips y labels sigan legibles). */
+  --text-body: clamp(0.9375rem, 0.86rem + 0.3vw, 1.0625rem);
+  --text-copy: clamp(0.875rem, 0.82rem + 0.2vw, 0.975rem);
+  --text-meta: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
   --bounce: linear(
     0,
     0.012 0.9%,
@@ -778,8 +785,10 @@ canvas {
 }
 
 .main__about-me-secundary {
-  max-width: 35ch;
+  max-width: 44ch;
   margin-inline-start: clamp(1.5625rem, 0.4538rem + 5.5435vw, 4.75rem);
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 .main__gallery {
@@ -834,7 +843,7 @@ canvas {
     color: var(--primary-color);
     padding: 0.6rem 0.9rem;
     border-radius: 0.5rem;
-    font-size: var(--step--2);
+    font-size: var(--text-meta);
   }
 }
 
@@ -914,16 +923,17 @@ canvas {
   }
 
   .main__project-trigger img {
+    display: block;
     width: var(--fluid-300-714);
     height: auto;
     border-radius: 8px;
   }
 
-  /* Cuerpo más chico que las etiquetas (chips = --step--2) */
+  /* Cuerpo más chico que las etiquetas */
   p {
-    font-size: var(--step--1);
-    max-width: 46ch;
-    line-height: 1.7;
+    font-size: var(--text-copy);
+    max-width: 42ch;
+    line-height: 1.55;
   }
 }
 
@@ -2138,7 +2148,7 @@ canvas {
   background-color: var(--bg-color);
 
   p {
-    font-size: var(--step--1);
+    font-size: var(--text-meta);
   }
 }
 
@@ -2265,7 +2275,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
   }
 
   li {
-    font-size: var(--step--1);
+    font-size: var(--text-copy);
     cursor: pointer;
     margin-block-end: 0.5rem;
   }
@@ -2820,7 +2830,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
   transform: translateY(-50%) rotate(180deg);
   writing-mode: vertical-rl;
   z-index: 2;
-  font-size: var(--step--2);
+  font-size: var(--text-meta);
   letter-spacing: 0.18em;
   color: color-mix(in srgb, var(--bg-color) 45%, transparent);
 }
@@ -2898,7 +2908,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
   display: flex;
   gap: 0.6rem;
   align-items: center;
-  font-size: var(--step--2);
+  font-size: var(--text-meta);
   color: var(--bg-color);
   text-transform: uppercase;
   letter-spacing: 0.16em;
@@ -2927,8 +2937,8 @@ body.footer-interactive #hero > :not(.main__contact-section) {
 
 .project-modal__desc {
   max-width: 42ch;
-  font-size: var(--step--1);
-  line-height: 1.7;
+  font-size: var(--text-copy);
+  line-height: 1.6;
   color: color-mix(in srgb, var(--bg-color) 82%, transparent);
 }
 
@@ -2950,7 +2960,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
   color: var(--primary-color);
   padding: 0.6rem 0.9rem;
   border-radius: 0.5rem;
-  font-size: var(--step--2);
+  font-size: var(--text-meta);
 }
 
 .project-modal__link {
@@ -2959,7 +2969,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
   gap: 0.5rem;
   padding-block-end: 0.35rem;
   color: var(--bg-color);
-  font-size: var(--step--1);
+  font-size: var(--text-copy);
   background-image: linear-gradient(currentColor, currentColor);
   background-size: 100% 1px;
   background-position: 0 100%;
@@ -2984,31 +2994,262 @@ body.footer-interactive #hero > :not(.main__contact-section) {
 }
 
 .project-modal__close {
-  position: absolute;
-  top: clamp(0.9rem, 2.5vw, 2rem);
-  right: clamp(0.9rem, 2.5vw, 2.5rem);
-  z-index: 2;
+  position: fixed;
+  top: clamp(0.65rem, 1.8vw, 1.25rem);
+  right: clamp(0.9rem, 2.5vw, 2.25rem);
+  z-index: 5;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0;
+  gap: 0.45rem;
+  padding: 0.95rem 0;
   border: none;
   background: none;
   cursor: pointer;
   color: var(--bg-color);
-  font-size: var(--step--1);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  transition: color 0.3s ease;
+  font-family: var(--font-text);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+  opacity: 0;
+  translate: 0 -6px;
+  transition:
+    opacity 0.3s ease,
+    translate 0.45s var(--bounce);
+}
+
+.project-modal.is-open .project-modal__close {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.project-modal--vt .project-modal__close {
+  transition: none;
+}
+
+.project-modal__close span {
+  transition: opacity 0.25s ease;
 }
 
 .project-modal__close svg {
   display: block;
-  transition: transform 0.35s var(--bounce);
+  width: 14px;
+  height: 14px;
+  transition: opacity 0.25s ease;
 }
 
-.project-modal__close:hover svg {
-  transform: rotate(90deg);
+.project-modal__close:hover span,
+.project-modal__close:hover svg,
+.project-modal__close:focus-visible span,
+.project-modal__close:focus-visible svg {
+  opacity: 0.65;
+}
+
+.project-modal__close:focus-visible {
+  outline: 2px solid var(--bg-color);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+
+/* ===== Caso ampliado (proyectos con `media`) =====
+   Vista de un solo viewport, lenguaje editorial: info mínima con aire en la
+   izquierda y, a la derecha, un riel de imágenes que es el único scroll. */
+.project-modal__panel--case {
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+}
+
+.project-modal__panel--case .project-modal__index {
+  left: calc(42% + 0.35rem);
+}
+
+.project-modal__panel--case .project-modal__body {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* Arriba: regla + título + resumen (alineados con el borde superior de la
+     portada). Abajo: facts + link, separados por el vacío coral. */
+  padding: clamp(4.5rem, 10vh, 7rem) clamp(2rem, 4vw, 4rem) clamp(1.75rem, 4vh, 2.75rem)
+    clamp(2rem, 5vw, 5rem);
+}
+
+.project-modal__panel--case .project-modal__body::-webkit-scrollbar {
+  display: none;
+}
+
+.project-modal__panel--case .project-modal__divider {
+  margin-block: 0 clamp(1.25rem, 3vh, 2rem);
+}
+
+/* Arriba: título + resumen juntos. Abajo: facts + link. */
+.project-modal__panel--case .project-modal__mask--desc {
+  margin-block-start: clamp(1.25rem, 2.5vh, 1.75rem);
+}
+
+.project-modal__panel--case .project-modal__mask--facts {
+  margin-block-start: auto;
+}
+
+.project-modal__panel--case .project-modal__desc {
+  max-width: 34ch;
+  font-size: var(--text-body);
+  line-height: 1.45;
+}
+
+.project-modal__mask--facts {
+  margin-block-start: clamp(2rem, 5.5vh, 3.5rem);
+}
+
+.project-modal__facts {
+  /* Escala local del bloque de facts: más chica y liviana que el resto del
+     texto. Se queda en rem para respetar el tamaño de fuente del usuario. */
+  --fact-label-size: 0.6875rem; /* 11px desktop */
+  --fact-value-size: 0.8125rem; /* 13px */
+  --fact-rule: color-mix(in srgb, var(--bg-color) 20%, transparent);
+  display: grid;
+  max-width: 40ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada fila tiene su propia máscara (.project-modal__mask) para entrar
+   escalonada desde abajo, igual que los demás bloques del modal. */
+.project-modal__mask--fact {
+  display: block;
+}
+
+.project-modal__fact {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: baseline;
+  padding-block: clamp(0.6rem, 1.5vh, 0.85rem);
+}
+
+/* Regla fina solo entre filas (no arriba de Role ni debajo de Stack).
+   Vive en el elemento interno para subir y aparecer con la fila. */
+.project-modal__mask--fact:not(:last-child) .project-modal__fact {
+  border-block-end: 1px solid var(--fact-rule);
+}
+
+.project-modal__mask--fact:first-child .project-modal__fact {
+  padding-block-start: 0;
+}
+
+.project-modal__mask--fact:last-child .project-modal__fact {
+  padding-block-end: 0;
+}
+
+.project-modal__fact-label {
+  font-size: var(--fact-label-size);
+  line-height: 1.55;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--bg-color) 60%, transparent);
+}
+
+.project-modal__fact-value {
+  font-size: var(--fact-value-size);
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--bg-color) 92%, transparent);
+  text-wrap: pretty;
+}
+
+.project-modal__panel--case .project-modal__mask--links {
+  margin-block-start: clamp(2rem, 5vh, 3.25rem);
+}
+
+.project-modal__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.75rem;
+}
+
+/* Riel de imágenes: único scroll del modal. Sin textos, columna centrada
+   (~600px) con aire coral alrededor y bloques separados por mucho espacio. */
+.project-modal__panel--case .project-modal__media {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  place-items: start stretch;
+  align-content: start;
+  gap: clamp(1.25rem, 2.2vw, 2rem);
+  /* padding-right con piso de 5rem: el close tipográfico fijo del top-right
+     siempre cae sobre coral, nunca encima de una imagen */
+  padding: clamp(4.5rem, 10vh, 7rem) clamp(5rem, 8vw, 7.25rem) clamp(4rem, 9vh, 6rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+
+.project-modal__panel--case .project-modal__media::-webkit-scrollbar {
+  display: none;
+}
+
+.project-modal__panel--case .project-modal__media:focus-visible {
+  outline: 2px solid var(--bg-color);
+  outline-offset: -6px;
+}
+
+.project-modal__panel--case .project-modal__img {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+/* Bento editorial: mosaico de 4 columnas, solo imagen sobre coral.
+   `wide` (3) y `narrow` (1) ya quedan listos para los próximos mockups. */
+.project-modal__shot {
+  min-width: 0;
+  margin: 0;
+  overflow: clip;
+  border-radius: 8px;
+}
+
+.project-modal__shot--full {
+  grid-column: 1 / -1;
+}
+
+.project-modal__shot--half {
+  grid-column: span 2;
+}
+
+.project-modal__shot--wide {
+  grid-column: span 3;
+}
+
+.project-modal__shot--narrow {
+  grid-column: span 1;
+}
+
+.project-modal__shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: transform, opacity;
+  transition:
+    transform 1s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.6s ease;
+}
+
+/* Scroll reveal GPU-friendly: solo transform + opacity (sin animar clip-path,
+   que repinta la imagen entera en cada frame). La pieza sube desde la máscara
+   de la figura —que recorta con overflow— con un fade suave y un leve zoom.
+   La portada no lleva reveal porque llega desde la View Transition. */
+.project-modal__shot.is-pending img {
+  opacity: 0;
+  transform: translate3d(0, 12%, 0) scale(1.06);
 }
 
 /* Sin scroll de fondo mientras el modal está abierto */
@@ -3047,15 +3288,6 @@ html.project-modal-open {
     padding: var(--space-l) var(--space-m) var(--space-xl);
   }
 
-  /* sobre el media, el close necesita contraste: pastilla oscura + peach */
-  .project-modal__close {
-    top: var(--space-s);
-    right: var(--space-s);
-    padding: 0.5rem 0.9rem;
-    border-radius: 999px;
-    background-color: color-mix(in srgb, var(--bg-color) 45%, transparent);
-    color: var(--secondary-color);
-  }
 }
 
 /* Con altura suficiente (tablets y phones verticales) la banda fija de 48dvh
@@ -3076,11 +3308,132 @@ html.project-modal-open {
   }
 }
 
+
+/* Caso ampliado en mobile: el panel llena el viewport y scrollea como una sola
+   pieza (info mínima arriba, galería sin textos después). Close fijo. */
+@media (max-width: 860px) {
+  .project-modal__panel--case {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .project-modal__panel--case::-webkit-scrollbar {
+    display: none;
+  }
+
+  .project-modal__panel--case .project-modal__body,
+  .project-modal__panel--case .project-modal__media {
+    flex: 0 0 auto;
+  }
+
+  .project-modal__panel--case .project-modal__body {
+    order: 1;
+    max-height: none;
+    overflow: visible;
+    padding: 4rem var(--space-m) var(--space-s);
+  }
+
+  .project-modal__panel--case .project-modal__divider {
+    margin-block: 0 var(--space-s);
+  }
+
+  /* En mobile vuelve el flujo natural: título → resumen → facts → link. */
+  .project-modal__panel--case .project-modal__mask--title {
+    margin-block-end: 0;
+  }
+
+  .project-modal__panel--case .project-modal__mask--desc {
+    margin-block-start: var(--space-s);
+  }
+
+  .project-modal__panel--case .project-modal__desc {
+    max-width: 34ch;
+    font-size: var(--text-body);
+  }
+
+  .project-modal__panel--case .project-modal__mask--facts {
+    margin-block-start: var(--space-l);
+  }
+
+  .project-modal__facts {
+    --fact-label-size: 0.75rem; /* 12px piso mobile */
+    gap: 1rem;
+  }
+
+  .project-modal__panel--case .project-modal__mask--links {
+    margin-block-start: var(--space-l);
+  }
+
+  .project-modal__panel--case .project-modal__media {
+    order: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    overflow: visible;
+    gap: 1rem;
+    place-items: start stretch;
+    padding: var(--space-m) var(--space-m) var(--space-2xl);
+  }
+
+  .project-modal__panel--case .project-modal__img {
+    width: 100%;
+    height: auto;
+    max-width: none;
+    max-height: none;
+  }
+
+  /* Bento en mobile: todo colapsa a 2 columnas */
+  .project-modal__panel--case .project-modal__shot--full,
+  .project-modal__panel--case .project-modal__shot--wide {
+    grid-column: 1 / -1;
+  }
+
+  .project-modal__panel--case .project-modal__shot--half,
+  .project-modal__panel--case .project-modal__shot--narrow {
+    grid-column: span 1;
+  }
+
+  /* Mobile: las capturas pasan por debajo del close, así que vuelve a ser un
+     control oscuro compacto de 44×44 con solo el ícono. */
+  .project-modal__close {
+    top: var(--space-s);
+    right: var(--space-s);
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: var(--bg-color);
+    color: var(--secondary-color);
+  }
+
+  .project-modal__close span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .project-modal__close:focus-visible {
+    outline-color: var(--secondary-color);
+    border-radius: 50%;
+  }
+}
+
 /* View Transition: morph del medio compartido (card -> modal).
-   Ease sin overshoot: un bounce sobre el tamaño de una imagen se lee como pop. */
+   Misma imagen y misma proporción en origen y destino: un único elemento que
+   se traslada y escala. Ease in-out suave (sin overshoot) para que todo el
+   recorrido se perciba fluido, en lugar de saltar al destino en los primeros
+   frames. */
 ::view-transition-group(--project-media) {
-  animation-duration: 0.5s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 ::view-transition-old(--project-media),
@@ -3280,7 +3633,7 @@ html.contact-open .cursor {
   background: none;
   color: inherit;
   font: inherit;
-  font-size: var(--step--1);
+  font-size: var(--text-meta);
   letter-spacing: 0;
 }
 
@@ -3315,12 +3668,12 @@ html.contact-open .cursor {
   grid-template-columns: 1.5fr 1fr;
   gap: clamp(1.75rem, 4vw, 2.5rem) 2rem;
   align-items: start;
-  font-size: var(--step--1);
+  font-size: var(--text-body);
 }
 
 .contact-dialog__label {
   margin: 0;
-  font-size: var(--step--2);
+  font-size: var(--text-meta);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   opacity: 0.55;
@@ -3332,7 +3685,7 @@ html.contact-open .cursor {
 
 .contact-dialog__value {
   margin: 0.45rem 0 0;
-  font-size: var(--step--1);
+  font-size: var(--text-body);
 }
 
 .contact-dialog__email-line {
@@ -3372,7 +3725,7 @@ html.contact-open .cursor {
   background: none;
   color: inherit;
   font: inherit;
-  font-size: var(--step--2);
+  font-size: var(--text-meta);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   text-decoration: underline;
@@ -3389,7 +3742,7 @@ html.contact-open .cursor {
 .contact-dialog__status {
   min-height: 1em;
   margin: 0.45rem 0 0;
-  font-size: var(--step--2);
+  font-size: var(--text-meta);
   opacity: 0.65;
 }
 
@@ -3401,7 +3754,7 @@ html.contact-open .cursor {
   gap: 0.5rem 1rem;
   padding-top: 1.35rem;
   color: color-mix(in srgb, var(--bg-color) 65%, transparent);
-  font-size: var(--step--2);
+  font-size: var(--text-meta);
   letter-spacing: 0.03em;
 }
 
@@ -3451,5 +3804,13 @@ html.contact-open .cursor {
     .reveal-frame img {
       width: 100%;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-modal__close,
+  .project-modal__shot,
+  .project-modal__shot img {
+    transition: none;
   }
 }
