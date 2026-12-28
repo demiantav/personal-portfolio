@@ -655,11 +655,12 @@ export const pageLoad = ({ onReady, onSections } = {}) => {
 
   revealHero(portalStart);
 
-  // En móvil el loader corre más rápido: misma coreografía, menos tiempo.
-  // 1.5 conserva la lectura de las frases; subir más las vuelve ilegibles.
+  // La intro corre más rápida que el tiempo real: misma coreografía, menos
+  // espera. En móvil 1.5× (medido ~4,9 s) y en desktop 1.4× (~5,2 s).
   const MOBILE_TIME_SCALE = 1.5;
+  const DESKTOP_TIME_SCALE = 1.4;
   const isMobile = window.matchMedia('(max-width: 48rem)').matches;
-  if (isMobile) tl.timeScale(MOBILE_TIME_SCALE);
+  tl.timeScale(isMobile ? MOBILE_TIME_SCALE : DESKTOP_TIME_SCALE);
 };
 
 // ADN compartido de títulos de sección: ráfaga caótica de letras con máscara.
