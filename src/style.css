@@ -334,7 +334,7 @@ header:focus-within {
   letter-spacing: 0;
   color: inherit;
 
-  p {
+  & p {
     margin: 0;
   }
 }
@@ -396,7 +396,7 @@ header:focus-within {
   position: relative;
   view-transition-class: header-links;
 
-  a {
+  & a {
     display: block;
     padding: 0.6rem;
   }
@@ -796,7 +796,7 @@ canvas {
   place-items: center;
   grid-template-columns: 1fr;
 
-  img {
+  & img {
     /* Mobile chico: mismo tamaño que antes (280px). A partir de ahí crece
        con el viewport para que en tablets/mobile grandes no queden como
        estampillas, con tope para no comerse el aire coral. */
@@ -926,7 +926,7 @@ canvas {
   }
 
   /* Cuerpo más chico que las etiquetas */
-  p {
+  & p {
     font-size: var(--text-copy);
     max-width: 42ch;
     line-height: 1.55;
@@ -981,7 +981,7 @@ canvas {
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.14em;
-  color: color-mix(in srgb, var(--bg-color) 62%, transparent);
+  color: color-mix(in srgb, var(--bg-color) 82%, transparent);
 }
 
 .main__project-title__mask {
@@ -1360,7 +1360,7 @@ canvas {
   gap: 2rem;
   padding-block: 4rem;
 
-  h2 {
+  & h2 {
     letter-spacing: -0.08em;
   }
 
@@ -2143,7 +2143,7 @@ canvas {
   rotate: -12deg;
   transform-style: preserve-3d;
 
-  img {
+  & img {
     width: 100px;
   }
 
@@ -2155,7 +2155,7 @@ canvas {
     letter-spacing: -0.12em;
   }
 
-  p {
+  & p {
     font-weight: lighter;
   }
 }
@@ -2346,7 +2346,7 @@ canvas {
   color: var(--primary-color);
   background-color: var(--bg-color);
 
-  p {
+  & p {
     font-size: var(--text-meta);
   }
 }
@@ -2468,18 +2468,18 @@ body.footer-interactive #hero > :not(.main__contact-section) {
     place-items: center;
     will-change: transform;
 
-    svg {
+    & svg {
       will-change: transform;
     }
   }
 
-  li {
+  & li {
     font-size: var(--text-copy);
     cursor: pointer;
     margin-block-end: 0.5rem;
   }
 
-  div {
+  & div {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -2557,7 +2557,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
   display: flex;
   margin-inline: 3rem;
 
-  nav {
+  & nav {
     display: flex;
     gap: 1rem;
     margin-left: auto;
@@ -2566,7 +2566,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
       list-style: none;
     }
 
-    img {
+    & img {
       width: 25px;
       height: auto;
     }
@@ -3031,7 +3031,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
   z-index: 2;
   font-size: var(--text-meta);
   letter-spacing: 0.18em;
-  color: color-mix(in srgb, var(--bg-color) 45%, transparent);
+  color: color-mix(in srgb, var(--bg-color) 82%, transparent);
 }
 
 .project-modal__index-current {
@@ -3040,7 +3040,7 @@ body.footer-interactive #hero > :not(.main__contact-section) {
 
 .project-modal__index-sep {
   margin-inline: 0.4em;
-  color: color-mix(in srgb, var(--bg-color) 30%, transparent);
+  color: color-mix(in srgb, var(--bg-color) 50%, transparent);
 }
 
 .project-modal__media {
@@ -3952,7 +3952,7 @@ html.contact-open .cursor {
   justify-content: space-between;
   gap: 0.5rem 1rem;
   padding-top: 1.35rem;
-  color: color-mix(in srgb, var(--bg-color) 65%, transparent);
+  color: color-mix(in srgb, var(--bg-color) 85%, transparent);
   font-size: var(--text-meta);
   letter-spacing: 0.03em;
 }
