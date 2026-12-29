@@ -1017,21 +1017,48 @@ canvas {
 
   .main__project-card > .main__project-heading {
     grid-area: title;
-    /* Centrado en el hueco libre, a la altura de la imagen */
+    /* Anclado al borde interior del hueco (junto a la imagen), centrado
+       verticalmente a su altura: la proximidad conecta título y proyecto.
+       El ancho es el del lockup (título + líneas) para que el año quede
+       centrado bajo ese eje, no bajo todo el hueco. */
     align-self: center;
-    align-items: center;
-    width: 100%;
+    justify-self: start;
+    align-items: flex-start;
+    width: fit-content;
     max-width: 100%;
-    text-align: center;
+    text-align: left;
+  }
+
+  /* Card par (Prode, imagen a la derecha): el bloque se espeja y se pega a la
+     imagen por su borde derecho */
+  .main__project-card:nth-child(even) > .main__project-heading {
+    justify-self: end;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .main__project-card > .main__project-heading > .main__project-year {
+    align-self: center;
   }
 
   .main__project-card > .main__project-heading .main__project-title-row {
-    justify-content: center;
+    justify-content: flex-start;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .main__project-card:nth-child(even) > .main__project-heading .main__project-title-row {
+    justify-content: flex-end;
   }
 
   .main__project-card > .main__project-heading .main__project-title {
-    justify-content: center;
+    justify-content: flex-start;
+    min-width: 0;
     line-height: 0.92;
+  }
+
+  .main__project-card:nth-child(even) > .main__project-heading .main__project-title {
+    justify-content: flex-end;
   }
 
   .main__project-card > .main__project-trigger {
@@ -3850,9 +3877,10 @@ html.contact-open .cursor {
 
 .contact-dialog__title {
   max-width: 38ch;
+  font-family: var(--font-display);
   font-size: clamp(1.25rem, 1.05rem + 0.75vw, 1.7rem);
   font-weight: 400;
-  line-height: 1.35;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
